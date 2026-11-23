@@ -1,18 +1,209 @@
 generator client {
   provider = "prisma-client"
-  output   = "../app/generated/prisma"
+  output = "../lib/generated/prisma"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
+  provider = "postgresql"
+  url = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-model productos {
-  id     BigInt  @id @default(autoincrement())
+model Archivo {
+  idArchivo String @id @default(uuid()) @map("id_archivo") @db.Uuid
+  tipo String?
+  nombre String?
+  ruta String?
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion")
+
+  emprendimientos Emprendimiento[]
+  productos Producto[]
+  pedidos Pedido[]
+
+  @@map("archivo")
+}
+
+model Emprendimiento {
+  idEmprendimiento String @id @default(uuid()) @map("id_emprendimiento") @db.Uuid
+  nombre String
+  idArchivo String? @map("id_archivo") @db.Uuid
+
+  archivo Archivo? @relation(fields: [idArchivo], references: [idArchivo])
+  usuarios Usuario[]
+  estadoEventos EstadoEvento[]
+  estadoClientes EstadoCliente[]
+  estadoPedidos EstadoPedido[]
+  tipoVentas TipoVenta[]
+  metodoPagos MetodoPago[]
+  eventos Evento[]
+  productos Producto[]
+  clientes Cliente[]
+  eventoProductos EventoProducto[]
+  pedidos Pedido[]
+
+  @@map("emprendimiento")
+}
+
+model Usuario {
+  idUsuario String @id @default(uuid()) @map("id_usuario") @db.Uuid
+  idAuth String @map("id_auth") @db.Uuid
+  nombre String
+  correo String
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  eventos Evento[]
+
+  @@map("usuario")
+}
+
+model EstadoEvento {
+  idEstadoEvento String @id @default(uuid()) @map("id_estado_evento") @db.Uuid
+  nombre String
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  eventos Evento[]
+
+  @@map("estado_evento")
+}
+
+model EstadoCliente {
+  idEstadoCliente String @id @default(uuid()) @map("id_estado_cliente") @db.Uuid
+  nombre String
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  clientes Cliente[]
+
+  @@map("estado_cliente")
+}
+
+model EstadoPedido {
+  idEstadoPedido String @id @default(uuid()) @map("id_estado_pedido") @db.Uuid
+  nombre String
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  pedidos Pedido[]
+
+  @@map("estado_pedido")
+}
+
+model TipoVenta {
+  idTipoVenta String @id @default(uuid()) @map("id_tipo_venta") @db.Uuid
+  nombre String
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  pedidos Pedido[]
+
+  @@map("tipo_venta")
+}
+
+model MetodoPago {
+  idMetodoPago String @id @default(uuid()) @map("id_metodo_pago") @db.Uuid
+  nombre String
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  pedidos Pedido[]
+
+  @@map("metodo_pago")
+}
+
+model Residencia {
+  idResidencia String @id @default(uuid()) @map("id_residencia") @db.Uuid
+  nombre String
+
+  clientes Cliente[]
+
+  @@map("residencia")
+}
+
+model Evento {
+  idEvento String @id @default(uuid()) @map("id_evento") @db.Uuid
+  nombre String
+  fechaInicio DateTime? @map("fecha_inicio") @db.Date
+  fechaFin DateTime? @map("fecha_fin") @db.Date
+  inversion Decimal? @db.Decimal
+  idEstadoEvento String? @map("id_estado_evento") @db.Uuid
+  idUsuario String? @map("id_usuario") @db.Uuid
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  estadoEvento EstadoEvento? @relation(fields: [idEstadoEvento], references: [idEstadoEvento])
+  usuario Usuario? @relation(fields: [idUsuario], references: [idUsuario])
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  eventoProductos EventoProducto[]
+
+  @@map("evento")
+}
+
+model Producto {
+  idProducto String @id @default(uuid()) @map("id_producto") @db.Uuid
   nombre String
   precio Decimal @db.Decimal
-  stock  Int     @default(0)
+  idArchivo String? @map("id_archivo") @db.Uuid
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  archivo Archivo? @relation(fields: [idArchivo], references: [idArchivo])
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  eventoProductos EventoProducto[]
+  pedidos Pedido[]
+
+  @@map("producto")
+}
+
+model Cliente {
+  idCliente String @id @default(uuid()) @map("id_cliente") @db.Uuid
+  nombre String
+  apellido String?
+  celular String?
+  sinpe String?
+  idResidencia String? @map("id_residencia") @db.Uuid
+  idEstadoCliente String? @map("id_estado_cliente") @db.Uuid
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  residencia Residencia? @relation(fields: [idResidencia], references: [idResidencia])
+  estadoCliente EstadoCliente? @relation(fields: [idEstadoCliente], references: [idEstadoCliente])
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  pedidos Pedido[]
+
+  @@map("cliente")
+}
+
+model EventoProducto {
+  idEvento String @map("id_evento") @db.Uuid
+  idProducto String @map("id_producto") @db.Uuid
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+  cantidadTotal Int @default(0) @map("cantidad_total")
+
+  evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
+  producto Producto @relation(fields: [idProducto], references: [idProducto], onDelete: Cascade)
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+
+  @@id([idEvento, idProducto])
+  @@map("evento_producto")
+}
+
+model Pedido {
+  idPedido String @id @default(uuid()) @map("id_pedido") @db.Uuid
+  cantidad Int @default(1)
+  idArchivo String? @map("id_archivo") @db.Uuid
+  idCliente String @map("id_cliente") @db.Uuid
+  idProducto String @map("id_producto") @db.Uuid
+  idEstadoPedido String? @map("id_estado_pedido") @db.Uuid
+  idMetodoPago String? @map("id_metodo_pago") @db.Uuid
+  idTipoVenta String? @map("id_tipo_venta") @db.Uuid
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  archivo Archivo? @relation(fields: [idArchivo], references: [idArchivo])
+  cliente Cliente @relation(fields: [idCliente], references: [idCliente])
+  producto Producto @relation(fields: [idProducto], references: [idProducto])
+  estadoPedido EstadoPedido? @relation(fields: [idEstadoPedido], references: [idEstadoPedido])
+  metodoPago MetodoPago? @relation(fields: [idMetodoPago], references: [idMetodoPago])
+  tipoVenta TipoVenta? @relation(fields: [idTipoVenta], references: [idTipoVenta])
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+
+  @@map("pedido")
 }
