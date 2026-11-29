@@ -9,12 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@emotion/cache": "^11.14.0",
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.6.0",
-    "@mui/material": "^9.5.0",
-    "@mui/material-nextjs": "^9.5.0",
+    "@gravity-ui/icons": "^2.24.0",
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^6.19.3",
     "dotenv": "^18.0.10",

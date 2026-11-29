@@ -1,0 +1,24 @@
+"use client";
+
+import {useActionState} from "react";
+
+import {Button, Input, Label, TextField} from "@heroui/react";
+
+import {crearResidencia} from "@/lib/services/residencias";
+
+export function ResidenciaForm() {
+  const [state, formAction] = useActionState(crearResidencia, undefined);
+
+  return (
+    <form action={formAction} className="flex items-end gap-3">
+      <TextField name="nombre" isRequired isInvalid={!!state?.error} className="flex-1">
+        <Label>Nombre</Label>
+        <Input placeholder="Ej. Residencial Los Pinos" />
+        {state?.error && <p className="mt-1 text-xs text-danger">{state.error}</p>}
+      </TextField>
+      <Button type="submit" variant="primary" className="rounded-field">
+        Crear
+      </Button>
+    </form>
+  );
+}

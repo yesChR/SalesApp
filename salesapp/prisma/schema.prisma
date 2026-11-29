@@ -115,6 +115,7 @@ model MetodoPago {
 model Residencia {
   idResidencia String @id @default(uuid()) @map("id_residencia") @db.Uuid
   nombre String
+  activa Boolean @default(true)
 
   clientes Cliente[]
 
