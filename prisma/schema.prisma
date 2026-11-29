@@ -148,6 +148,7 @@ model Producto {
   idProducto String @id @default(uuid()) @map("id_producto") @db.Uuid
   nombre String
   precio Decimal @db.Decimal
+  estado Boolean @default(true)
   idArchivo String? @map("id_archivo") @db.Uuid
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
