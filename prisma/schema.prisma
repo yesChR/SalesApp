@@ -165,6 +165,7 @@ model Cliente {
   apellido String?
   celular String?
   sinpe String?
+  estado Boolean @default(true)
   idResidencia String? @map("id_residencia") @db.Uuid
   idEstadoCliente String? @map("id_estado_cliente") @db.Uuid
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid

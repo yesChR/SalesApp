@@ -19,6 +19,7 @@ type DataTableProps<T> = {
   ariaLabel?: string;
   emptyMessage?: string;
   searchKeys?: (keyof T)[];
+  searchText?: (row: T) => (string | null | undefined)[];
   searchPlaceholder?: string;
   title?: string;
   description?: string;
@@ -32,6 +33,7 @@ export function DataTable<T>({
   ariaLabel = "Data table",
   emptyMessage = "Sin registros",
   searchKeys,
+  searchText,
   searchPlaceholder = "Buscar…",
   title,
   description,
@@ -41,12 +43,17 @@ export function DataTable<T>({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q || !searchKeys?.length) return rows;
+    if (!q || (!searchKeys?.length && !searchText)) return rows;
 
-    return rows.filter((row) =>
-      searchKeys.some((key) => String(row[key] ?? "").toLowerCase().includes(q)),
-    );
-  }, [rows, query, searchKeys]);
+    return rows.filter((row) => {
+      const values = [
+        ...(searchKeys?.map((key) => row[key]) ?? []),
+        ...(searchText ? searchText(row) : []),
+      ];
+
+      return values.some((v) => String(v ?? "").toLowerCase().includes(q));
+    });
+  }, [rows, query, searchKeys, searchText]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const pages = Array.from({length: totalPages}, (_, i) => i + 1);
@@ -67,7 +74,7 @@ export function DataTable<T>({
           {title && <h2 className="text-base font-semibold">{title}</h2>}
           {description && <p className="text-sm text-muted">{description}</p>}
         </div>
-        {searchKeys && searchKeys.length > 0 && (
+        {((searchKeys?.length ?? 0) > 0 || searchText) && (
           <SearchField
             value={query}
             onChange={(v) => {
