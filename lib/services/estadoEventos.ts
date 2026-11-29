@@ -61,6 +61,11 @@ export async function actualizarEstadoEvento(
   return {ok: true};
 }
 
+export async function cambiarEstadoEstadoEvento(id: string, estado: boolean) {
+  await prisma.estadoEvento.update({ where: { idEstadoEvento: id }, data: { estado } });
+  revalidatePath("/configuracion/estados-evento");
+}
+
 export async function eliminarEstadoEvento(id: string) {
   await prisma.estadoEvento.delete({ where: { idEstadoEvento: id } });
   revalidatePath("/configuracion/estados-evento");

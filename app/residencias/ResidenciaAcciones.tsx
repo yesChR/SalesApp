@@ -35,7 +35,7 @@ export function ResidenciaAcciones({residencia}: {residencia: ResidenciaModel}) 
 
   const onMenuAction = (key: React.Key) => {
     if (key === "editar") editModal.open();
-    if (key === "estado") cambiarEstadoResidencia(residencia.idResidencia, !residencia.activa);
+    if (key === "estado") cambiarEstadoResidencia(residencia.idResidencia, !residencia.estado);
     if (key === "eliminar") eliminarResidencia(residencia.idResidencia);
   };
 
@@ -55,8 +55,8 @@ export function ResidenciaAcciones({residencia}: {residencia: ResidenciaModel}) 
           variant="tertiary"
           isIconOnly
           size="sm"
-          aria-label={residencia.activa ? "Desactivar" : "Activar"}
-          onPress={() => cambiarEstadoResidencia(residencia.idResidencia, !residencia.activa)}
+          aria-label={residencia.estado ? "Desactivar" : "Activar"}
+          onPress={() => cambiarEstadoResidencia(residencia.idResidencia, !residencia.estado)}
         >
           <Power className="size-4" />
         </Button>
@@ -89,14 +89,14 @@ export function ResidenciaAcciones({residencia}: {residencia: ResidenciaModel}) 
               </Dropdown.Item>
               <Dropdown.Item
                 id="estado"
-                textValue={residencia.activa ? "Desactivar" : "Activar"}
+                textValue={residencia.estado ? "Desactivar" : "Activar"}
               >
                 <div className="flex h-8 items-start justify-center pt-px">
                   <Power className="size-4 shrink-0 text-muted" />
                 </div>
                 <div className="flex flex-col">
-                  <Label>{residencia.activa ? "Desactivar" : "Activar"}</Label>
-                  <Description>{residencia.activa ? "Ocultar en formularios" : "Volver a mostrar"}</Description>
+                  <Label>{residencia.estado ? "Desactivar" : "Activar"}</Label>
+                  <Description>{residencia.estado ? "Ocultar en formularios" : "Volver a mostrar"}</Description>
                 </div>
               </Dropdown.Item>
               <Separator />

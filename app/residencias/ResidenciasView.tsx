@@ -12,15 +12,15 @@ import {ResidenciaForm} from "./ResidenciaForm";
 const columns: DataTableColumn<ResidenciaModel>[] = [
   {id: "nombre", name: "Nombre"},
   {
-    id: "activa",
+    id: "estado",
     name: "Estado",
     render: (r) => (
       <span
         className={`rounded-full px-2 py-0.5 text-xs ${
-          r.activa ? "bg-success-soft text-success" : "bg-default text-muted"
+          r.estado ? "bg-success-soft text-success" : "bg-default text-muted"
         }`}
       >
-        {r.activa ? "Activa" : "Inactiva"}
+        {r.estado ? "Activa" : "Inactiva"}
       </span>
     ),
   },

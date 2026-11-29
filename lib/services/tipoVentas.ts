@@ -61,6 +61,11 @@ export async function actualizarTipoVenta(
   return {ok: true};
 }
 
+export async function cambiarEstadoTipoVenta(id: string, estado: boolean) {
+  await prisma.tipoVenta.update({ where: { idTipoVenta: id }, data: { estado } });
+  revalidatePath("/configuracion/tipos-venta");
+}
+
 export async function eliminarTipoVenta(id: string) {
   await prisma.tipoVenta.delete({ where: { idTipoVenta: id } });
   revalidatePath("/configuracion/tipos-venta");

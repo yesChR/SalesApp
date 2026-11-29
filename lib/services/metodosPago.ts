@@ -61,6 +61,11 @@ export async function actualizarMetodoPago(
   return {ok: true};
 }
 
+export async function cambiarEstadoMetodoPago(id: string, estado: boolean) {
+  await prisma.metodoPago.update({ where: { idMetodoPago: id }, data: { estado } });
+  revalidatePath("/configuracion/metodos-pago");
+}
+
 export async function eliminarMetodoPago(id: string) {
   await prisma.metodoPago.delete({ where: { idMetodoPago: id } });
   revalidatePath("/configuracion/metodos-pago");

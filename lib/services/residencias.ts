@@ -50,8 +50,8 @@ export async function actualizarResidencia(
   return {ok: true};
 }
 
-export async function cambiarEstadoResidencia(id: string, activa: boolean) {
-  await prisma.residencia.update({ where: { idResidencia: id }, data: { activa } });
+export async function cambiarEstadoResidencia(id: string, estado: boolean) {
+  await prisma.residencia.update({ where: { idResidencia: id }, data: { estado } });
   revalidatePath("/residencias");
   return {ok: true};
 }

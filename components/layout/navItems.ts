@@ -23,7 +23,6 @@ export const catalogsGroup: Omit<NavItem, "href"> = {
 
 export const catalogItems: {label: string; href: string}[] = [
   {label: "Estados de pedido", href: "/configuracion/estados-pedido"},
-  {label: "Estados de cliente", href: "/configuracion/estados-cliente"},
   {label: "Estados de evento", href: "/configuracion/estados-evento"},
   {label: "Tipos de venta", href: "/configuracion/tipos-venta"},
   {label: "Métodos de pago", href: "/configuracion/metodos-pago"},

@@ -60,6 +60,7 @@ model Usuario {
 model EstadoEvento {
   idEstadoEvento String @id @default(uuid()) @map("id_estado_evento") @db.Uuid
   nombre String
+  estado Boolean @default(true)
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
@@ -82,6 +83,7 @@ model EstadoCliente {
 model EstadoPedido {
   idEstadoPedido String @id @default(uuid()) @map("id_estado_pedido") @db.Uuid
   nombre String
+  estado Boolean @default(true)
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
@@ -93,6 +95,7 @@ model EstadoPedido {
 model TipoVenta {
   idTipoVenta String @id @default(uuid()) @map("id_tipo_venta") @db.Uuid
   nombre String
+  estado Boolean @default(true)
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
@@ -104,6 +107,7 @@ model TipoVenta {
 model MetodoPago {
   idMetodoPago String @id @default(uuid()) @map("id_metodo_pago") @db.Uuid
   nombre String
+  estado Boolean @default(true)
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
@@ -115,7 +119,7 @@ model MetodoPago {
 model Residencia {
   idResidencia String @id @default(uuid()) @map("id_residencia") @db.Uuid
   nombre String
-  activa Boolean @default(true)
+  estado Boolean @default(true)
 
   clientes Cliente[]
 

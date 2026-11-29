@@ -61,6 +61,11 @@ export async function actualizarEstadoPedido(
   return {ok: true};
 }
 
+export async function cambiarEstadoEstadoPedido(id: string, estado: boolean) {
+  await prisma.estadoPedido.update({ where: { idEstadoPedido: id }, data: { estado } });
+  revalidatePath("/configuracion/estados-pedido");
+}
+
 export async function eliminarEstadoPedido(id: string) {
   await prisma.estadoPedido.delete({ where: { idEstadoPedido: id } });
   revalidatePath("/configuracion/estados-pedido");
