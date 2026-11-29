@@ -86,7 +86,7 @@ export function DataTable<T>({
       </div>
       <Table variant="secondary">
         <Table.ScrollContainer>
-        <Table.Content aria-label={ariaLabel} className="min-w-[500px]">
+        <Table.Content aria-label={ariaLabel} className="min-w-0 md:min-w-[500px]">
           <Table.Header columns={columns}>
             {(column) => (
               <Table.Column

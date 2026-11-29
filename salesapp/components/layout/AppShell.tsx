@@ -16,7 +16,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex-1" />
 
-          <Button variant="ghost" isIconOnly aria-label="cuenta">
+          <Button variant="ghost" isIconOnly aria-label="cuenta" className="text-white">
             <Person className="size-5" />
           </Button>
         </header>

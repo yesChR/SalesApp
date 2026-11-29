@@ -1,13 +1,12 @@
 "use client";
 
-import {Button, Card} from "@heroui/react";
-import {Power, TrashBin} from "@gravity-ui/icons";
+import {Card} from "@heroui/react";
 
 import type {ResidenciaModel} from "@/lib/generated/prisma/models";
-import {cambiarEstadoResidencia, eliminarResidencia} from "@/lib/services/residencias";
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
+import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
 
-import {EditarResidenciaModal} from "./EditarResidenciaModal";
+import {ResidenciaAcciones} from "./ResidenciaAcciones";
 import {ResidenciaForm} from "./ResidenciaForm";
 
 const columns: DataTableColumn<ResidenciaModel>[] = [
@@ -29,36 +28,16 @@ const columns: DataTableColumn<ResidenciaModel>[] = [
     id: "acciones",
     name: "Acciones",
     align: "center",
-    render: (r) => (
-      <div className="flex justify-center gap-1">
-        <EditarResidenciaModal residencia={r} />
-        <Button
-          variant="tertiary"
-          isIconOnly
-          size="sm"
-          aria-label={r.activa ? "Desactivar" : "Activar"}
-          onPress={() => cambiarEstadoResidencia(r.idResidencia, !r.activa)}
-        >
-          <Power className="size-4" />
-        </Button>
-        <Button
-          variant="danger-soft"
-          isIconOnly
-          size="sm"
-          aria-label="Eliminar"
-          onPress={() => eliminarResidencia(r.idResidencia)}
-        >
-          <TrashBin className="size-4" />
-        </Button>
-      </div>
-    ),
+    render: (r) => <ResidenciaAcciones residencia={r} />,
   },
 ];
 
 export function ResidenciasView({residencias}: {residencias: ResidenciaModel[]}) {
   return (
     <div className="p-4 md:p-6">
-      <h1 className="mb-4 text-xl font-semibold">Residencias</h1>
+      <div className="mb-4">
+        <PageBreadcrumbs items={[{label: "Inicio", href: "/"}, {label: "Residencias"}]} />
+      </div>
 
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <Card>

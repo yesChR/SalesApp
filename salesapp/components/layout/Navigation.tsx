@@ -6,7 +6,7 @@ import {NavList} from "./NavList";
 export function Navigation() {
   return (
     <Drawer>
-      <Button variant="ghost" isIconOnly aria-label="Abrir menú" className="md:hidden">
+      <Button variant="ghost" isIconOnly aria-label="Abrir menú" className="text-white md:hidden">
         <Bars />
       </Button>
       <Drawer.Backdrop>
