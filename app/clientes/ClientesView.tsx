@@ -16,6 +16,7 @@ const columns: DataTableColumn<ClienteConResidencia>[] = [
     render: (c) => `${c.nombre} ${c.apellido ?? ""}`.trim(),
   },
   {id: "celular", name: "Celular"},
+  {id: "sinpe", name: "SINPE", render: (c) => c.sinpe ?? "—"},
   {
     id: "residencia",
     name: "Residencia",
@@ -80,7 +81,7 @@ export function ClientesView({
               rows={clientes}
               getRowKey={(c) => c.idCliente}
               emptyMessage="No hay clientes. Crea el primero arriba."
-              searchText={(c) => [c.nombre, c.apellido, c.celular, c.residencia?.nombre]}
+              searchText={(c) => [c.nombre, c.apellido, c.celular, c.sinpe, c.residencia?.nombre]}
               searchPlaceholder="Buscar cliente…"
             />
           </Card.Content>
