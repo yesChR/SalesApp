@@ -15,14 +15,18 @@ import {
 import {EllipsisVertical, Pencil, Power, TrashBin} from "@gravity-ui/icons";
 
 import {FormModal} from "@/components/ui/FormModal";
-import type {ProductoModel} from "@/lib/generated/prisma/models";
+import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
+import type {ArchivoModel, ProductoModel} from "@/lib/generated/prisma/models";
 import {
   actualizarProducto,
   cambiarEstadoProducto,
   eliminarProducto,
 } from "@/lib/services/productos";
 
-export type ProductoLista = Omit<ProductoModel, "precio"> & {precio: number};
+export type ProductoLista = Omit<ProductoModel, "precio"> & {
+  precio: number;
+  archivo: ArchivoModel | null;
+};
 
 export function ProductoAcciones({producto}: {producto: ProductoLista}) {
   const editModal = useOverlayState();
@@ -132,6 +136,22 @@ export function ProductoAcciones({producto}: {producto: ProductoLista}) {
             <Label>Precio</Label>
             <Input type="number" inputMode="decimal" min="0" step="0.01" />
           </TextField>
+          <div className="flex flex-col gap-2">
+            <Label>Imagen</Label>
+            {producto.archivo?.ruta && (
+              <ImagenLightbox
+                src={producto.archivo.ruta}
+                nombre={producto.nombre}
+                className="size-20"
+              />
+            )}
+            <input
+              type="file"
+              name="imagen"
+              accept="image/*"
+              className="block w-full text-sm text-muted file:mr-3 file:rounded-field file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-sm file:font-medium"
+            />
+          </div>
           <Button type="submit" variant="primary" className="rounded-field">
             Guardar
           </Button>

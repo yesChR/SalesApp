@@ -3,12 +3,23 @@
 import {Card} from "@heroui/react";
 
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
+import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
 
 import {ProductoAcciones, type ProductoLista} from "./ProductoAcciones";
 import {ProductoForm} from "./ProductoForm";
 
 const columns: DataTableColumn<ProductoLista>[] = [
+  {
+    id: "imagen",
+    name: "Imagen",
+    render: (p) =>
+      p.archivo?.ruta ? (
+        <ImagenLightbox src={p.archivo.ruta} nombre={p.nombre} />
+      ) : (
+        <span className="text-muted">—</span>
+      ),
+  },
   {id: "nombre", name: "Nombre"},
   {
     id: "precio",

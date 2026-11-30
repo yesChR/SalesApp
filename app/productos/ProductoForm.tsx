@@ -23,6 +23,15 @@ export function ProductoForm({idEmprendimiento}: {idEmprendimiento: string}) {
           <Label>Precio</Label>
           <Input type="number" inputMode="decimal" min="0" step="0.01" placeholder="2500" />
         </TextField>
+        <div className="flex flex-col gap-1">
+          <Label>Imagen</Label>
+          <input
+            type="file"
+            name="imagen"
+            accept="image/*"
+            className="block w-full text-sm text-muted file:mr-3 file:rounded-field file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-sm file:font-medium"
+          />
+        </div>
         <Button type="submit" variant="primary" className="rounded-field">
           Crear
         </Button>

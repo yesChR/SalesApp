@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { eliminarImagen, guardarImagen } from "./archivos";
 import { leerCampo, type CatalogoFormState } from "./helpers";
 
 async function existeNombre(idEmprendimiento: string, nombre: string, excludeId?: string) {
@@ -25,6 +26,7 @@ function leerPrecio(formData: FormData): string | null {
 export async function getProductos(idEmprendimiento: string) {
   return prisma.producto.findMany({
     where: { idEmprendimiento },
+    include: { archivo: true },
     orderBy: { nombre: "asc" },
   });
 }
@@ -43,7 +45,15 @@ export async function crearProducto(
     return { error: `Ya existe un producto llamado "${nombre}"` };
   }
 
-  await prisma.producto.create({ data: { nombre, precio, idEmprendimiento } });
+  const imagen = formData.get("imagen");
+  let idArchivo: string | null = null;
+  if (imagen instanceof File && imagen.size > 0) {
+    const res = await guardarImagen(imagen);
+    if ("error" in res) return { error: res.error };
+    idArchivo = res.idArchivo;
+  }
+
+  await prisma.producto.create({ data: { nombre, precio, idArchivo, idEmprendimiento } });
   revalidatePath("/productos");
   return {ok: true};
 }
@@ -61,14 +71,23 @@ export async function actualizarProducto(
 
   const actual = await prisma.producto.findUnique({
     where: { idProducto: id },
-    select: { idEmprendimiento: true },
+    select: { idEmprendimiento: true, idArchivo: true },
   });
   if (!actual) return { error: "El producto no existe" };
   if (await existeNombre(actual.idEmprendimiento, nombre, id)) {
     return { error: `Ya existe otro producto llamado "${nombre}"` };
   }
 
-  await prisma.producto.update({ where: { idProducto: id }, data: { nombre, precio } });
+  const imagen = formData.get("imagen");
+  let idArchivo = actual.idArchivo;
+  if (imagen instanceof File && imagen.size > 0) {
+    const res = await guardarImagen(imagen);
+    if ("error" in res) return { error: res.error };
+    idArchivo = res.idArchivo;
+  }
+
+  await prisma.producto.update({ where: { idProducto: id }, data: { nombre, precio, idArchivo } });
+  if (idArchivo !== actual.idArchivo) await eliminarImagen(actual.idArchivo);
   revalidatePath("/productos");
   return {ok: true};
 }
@@ -79,7 +98,8 @@ export async function cambiarEstadoProducto(id: string, estado: boolean) {
 }
 
 export async function eliminarProducto(id: string) {
-  await prisma.producto.delete({ where: { idProducto: id } });
+  const producto = await prisma.producto.delete({ where: { idProducto: id } });
+  await eliminarImagen(producto.idArchivo);
   revalidatePath("/productos");
   return {ok: true};
 }
