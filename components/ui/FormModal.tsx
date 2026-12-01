@@ -9,17 +9,19 @@ export function FormModal({
   isOpen,
   onOpenChange,
   children,
+  className = "sm:max-w-[400px]",
 }: {
   title: string;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <Modal>
       <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
         <Modal.Container>
-          <Modal.Dialog className="sm:max-w-[400px]">
+          <Modal.Dialog className={className}>
             <Modal.CloseTrigger />
             <Modal.Header>
               <Modal.Heading>{title}</Modal.Heading>

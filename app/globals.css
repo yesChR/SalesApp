@@ -25,3 +25,7 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.bg-brand-gradient {
+  background-image: linear-gradient(to right, var(--color-blue-500), var(--color-fuchsia-500));
+}

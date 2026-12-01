@@ -32,7 +32,7 @@ const columns: DataTableColumn<ProductoLista>[] = [
     render: (p) => (
       <span
         className={`rounded-full px-2 py-0.5 text-xs ${
-          p.estado ? "bg-success-soft text-success" : "bg-default text-muted"
+          p.estado ? "bg-accent-soft text-accent" : "bg-default text-muted"
         }`}
       >
         {p.estado ? "Activo" : "Inactivo"}

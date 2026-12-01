@@ -172,7 +172,7 @@ export function ClienteAcciones({
             </Select.Popover>
           </Select>
           <div className="sm:col-span-2">
-            <Button type="submit" variant="primary" className="rounded-field w-full">
+            <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700 w-full">
               Guardar
             </Button>
           </div>

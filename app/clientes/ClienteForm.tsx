@@ -54,7 +54,7 @@ export function ClienteForm({
         </Select.Popover>
       </Select>
       <div className="flex items-end">
-        <Button type="submit" variant="primary" className="rounded-field">
+        <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700">
           Crear
         </Button>
       </div>

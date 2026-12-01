@@ -16,7 +16,7 @@ export function ResidenciaForm() {
         <Input placeholder="Ej. Residencial Los Pinos" />
         {state?.error && <p className="mt-1 text-xs text-danger">{state.error}</p>}
       </TextField>
-      <Button type="submit" variant="primary" className="rounded-field">
+      <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700">
         Crear
       </Button>
     </form>

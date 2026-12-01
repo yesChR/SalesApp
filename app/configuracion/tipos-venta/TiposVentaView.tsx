@@ -17,7 +17,7 @@ const columns: DataTableColumn<TipoVentaModel>[] = [
     render: (t) => (
       <span
         className={`rounded-full px-2 py-0.5 text-xs ${
-          t.estado ? "bg-success-soft text-success" : "bg-default text-muted"
+          t.estado ? "bg-accent-soft text-accent" : "bg-default text-muted"
         }`}
       >
         {t.estado ? "Activo" : "Inactivo"}

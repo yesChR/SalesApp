@@ -32,7 +32,7 @@ export function ProductoForm({idEmprendimiento}: {idEmprendimiento: string}) {
             className="block w-full text-sm text-muted file:mr-3 file:rounded-field file:border-0 file:bg-default file:px-3 file:py-1.5 file:text-sm file:font-medium"
           />
         </div>
-        <Button type="submit" variant="primary" className="rounded-field">
+        <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700">
           Crear
         </Button>
       </div>

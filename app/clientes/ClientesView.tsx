@@ -28,7 +28,7 @@ const columns: DataTableColumn<ClienteConResidencia>[] = [
     render: (c) => (
       <span
         className={`rounded-full px-2 py-0.5 text-xs ${
-          c.estado ? "bg-success-soft text-success" : "bg-default text-muted"
+          c.estado ? "bg-accent-soft text-accent" : "bg-default text-muted"
         }`}
       >
         {c.estado ? "Activo" : "Inactivo"}

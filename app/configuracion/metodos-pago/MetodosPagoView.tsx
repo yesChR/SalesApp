@@ -17,7 +17,7 @@ const columns: DataTableColumn<MetodoPagoModel>[] = [
     render: (m) => (
       <span
         className={`rounded-full px-2 py-0.5 text-xs ${
-          m.estado ? "bg-success-soft text-success" : "bg-default text-muted"
+          m.estado ? "bg-accent-soft text-accent" : "bg-default text-muted"
         }`}
       >
         {m.estado ? "Activo" : "Inactivo"}

@@ -8,7 +8,7 @@ import { NavList } from "./NavList";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-sky-500 text-white">
+      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-brand-gradient text-white">
         <header className="flex h-16 items-center gap-3 px-4">
           <Navigation />
 
