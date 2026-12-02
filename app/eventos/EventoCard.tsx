@@ -15,7 +15,7 @@ function estadoDelEvento(e: EventoLista): {label: string; clase: string} {
   if (e.estadoEvento) {
     return {
       label: e.estadoEvento.nombre,
-      clase: "bg-fuchsia-100 text-fuchsia-700",
+      clase: "bg-accent-soft text-accent",
     };
   }
   const hoy = new Date();
@@ -24,7 +24,7 @@ function estadoDelEvento(e: EventoLista): {label: string; clase: string} {
   const fin = e.fechaFin ? new Date(e.fechaFin) : null;
 
   if (fin && hoy > fin) {
-    return {label: "Finalizado", clase: "bg-default text-muted"};
+    return {label: "Finalizado", clase: "bg-accent-soft text-accent"};
   }
   if (ini && hoy < ini) {
     return {
@@ -35,7 +35,7 @@ function estadoDelEvento(e: EventoLista): {label: string; clase: string} {
   if (ini || fin) {
     return {label: "En curso", clase: "bg-accent-soft text-accent"};
   }
-  return {label: "Sin fecha", clase: "bg-default text-muted"};
+  return {label: "Sin fecha", clase: "bg-accent-soft text-accent"};
 }
 
 export function EventoCard({
@@ -116,7 +116,7 @@ export function EventoCard({
 
         <div className="mt-auto flex items-baseline justify-between border-t border-separator pt-3">
           <span className="text-sm text-muted">Venta potencial</span>
-          <span className="text-lg font-bold text-fuchsia-600">{fmtCRC(ventaPotencial)}</span>
+          <span className="text-lg font-bold text-accent">{fmtCRC(ventaPotencial)}</span>
         </div>
       </Card.Content>
     </Card>

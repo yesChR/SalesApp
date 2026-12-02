@@ -19,7 +19,7 @@ export function EstadoEventoForm({idEmprendimiento}: {idEmprendimiento: string})
         <Input placeholder="Ej. Programado, En curso, Finalizado" />
         {state?.error && <p className="mt-1 text-xs text-danger">{state.error}</p>}
       </TextField>
-      <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700">
+      <Button type="submit" variant="primary" className="rounded-field bg-accent text-accent-foreground hover:bg-accent-hover">
         Crear
       </Button>
     </form>

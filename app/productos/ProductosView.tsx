@@ -80,6 +80,7 @@ export function ProductosView({
               columns={columns}
               rows={productos}
               getRowKey={(p) => p.idProducto}
+              rowsPerPage={6}
               emptyMessage="No hay productos. Crea el primero arriba."
               searchText={(p) => [p.nombre, String(p.precio)]}
               searchPlaceholder="Buscar producto…"

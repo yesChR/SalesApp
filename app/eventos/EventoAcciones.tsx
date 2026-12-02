@@ -4,16 +4,20 @@ import {useActionState, useEffect, useState} from "react";
 
 import {
   Button,
+  DateField,
+  DateRangePicker,
   Description,
   Dropdown,
   Input,
   Label,
   ListBox,
+  RangeCalendar,
   Select,
   Separator,
   TextField,
   useOverlayState,
 } from "@heroui/react";
+import {parseDate} from "@internationalized/date";
 import {Box, EllipsisVertical, Pencil, TrashBin} from "@gravity-ui/icons";
 
 import {FormModal} from "@/components/ui/FormModal";
@@ -185,14 +189,53 @@ export function EventoAcciones({
               </ListBox>
             </Select.Popover>
           </Select>
-          <TextField name="fechaInicio" defaultValue={fechaInput(evento.fechaInicio)}>
-            <Label>Fecha inicio</Label>
-            <Input type="date" />
-          </TextField>
-          <TextField name="fechaFin" defaultValue={fechaInput(evento.fechaFin)}>
-            <Label>Fecha fin</Label>
-            <Input type="date" />
-          </TextField>
+          <DateRangePicker
+            aria-label="Fechas del evento"
+            className="sm:col-span-2"
+            startName="fechaInicio"
+            endName="fechaFin"
+            defaultValue={
+              evento.fechaInicio && evento.fechaFin
+                ? {
+                    start: parseDate(fechaInput(evento.fechaInicio)!),
+                    end: parseDate(fechaInput(evento.fechaFin)!),
+                  }
+                : undefined
+            }
+          >
+            <Label>Fechas</Label>
+            <DateField.Group fullWidth>
+              <DateField.Input slot="start">
+                {(segment) => <DateField.Segment segment={segment} />}
+              </DateField.Input>
+              <DateRangePicker.RangeSeparator />
+              <DateField.Input slot="end">
+                {(segment) => <DateField.Segment segment={segment} />}
+              </DateField.Input>
+              <DateField.Suffix>
+                <DateRangePicker.Trigger>
+                  <DateRangePicker.TriggerIndicator />
+                </DateRangePicker.Trigger>
+              </DateField.Suffix>
+            </DateField.Group>
+            <DateRangePicker.Popover>
+              <RangeCalendar aria-label="Fechas del evento">
+                <RangeCalendar.Header>
+                  <RangeCalendar.Heading />
+                  <RangeCalendar.NavButton slot="previous" />
+                  <RangeCalendar.NavButton slot="next" />
+                </RangeCalendar.Header>
+                <RangeCalendar.Grid>
+                  <RangeCalendar.GridHeader>
+                    {(day) => <RangeCalendar.HeaderCell>{day}</RangeCalendar.HeaderCell>}
+                  </RangeCalendar.GridHeader>
+                  <RangeCalendar.GridBody>
+                    {(date) => <RangeCalendar.Cell date={date} />}
+                  </RangeCalendar.GridBody>
+                </RangeCalendar.Grid>
+              </RangeCalendar>
+            </DateRangePicker.Popover>
+          </DateRangePicker>
           <TextField
             name="inversion"
             defaultValue={evento.inversion != null ? String(evento.inversion) : ""}
@@ -201,7 +244,7 @@ export function EventoAcciones({
             <Input type="number" inputMode="decimal" min="0" step="0.01" />
           </TextField>
           <div className="sm:col-span-2">
-            <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700 w-full">
+            <Button type="submit" variant="primary" className="rounded-field bg-accent text-accent-foreground hover:bg-accent-hover w-full">
               Guardar
             </Button>
           </div>
@@ -219,7 +262,7 @@ export function EventoAcciones({
           <ProductosSelector productos={productos} value={seleccion} onChange={setSeleccion} />
           <Button
             variant="primary"
-            className="rounded-field bg-blue-600 text-white hover:bg-blue-700"
+            className="rounded-field bg-accent text-accent-foreground hover:bg-accent-hover"
             onPress={guardarProductos}
             isPending={guardando}
           >

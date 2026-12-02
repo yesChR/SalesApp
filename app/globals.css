@@ -27,5 +27,9 @@ body {
 }
 
 .bg-brand-gradient {
-  background-image: linear-gradient(to right, var(--color-blue-500), var(--color-fuchsia-500));
+  background-image: linear-gradient(
+    to right,
+    var(--accent),
+    color-mix(in oklab, var(--accent) 55%, #d946ef)
+  );
 }

@@ -8,7 +8,7 @@ import { NavList } from "./NavList";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-brand-gradient text-white">
+      <nav className="sticky top-0 z-40 w-full border-b border-separator bg-accent text-accent-foreground">
         <header className="flex h-16 items-center gap-3 px-4">
           <Navigation />
 
@@ -16,7 +16,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex-1" />
 
-          <Button variant="ghost" isIconOnly aria-label="cuenta" className="text-white">
+          <Button variant="ghost" isIconOnly aria-label="cuenta" className="text-accent-foreground">
             <Person className="size-5" />
           </Button>
         </header>

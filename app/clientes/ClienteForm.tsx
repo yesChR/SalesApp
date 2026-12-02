@@ -54,8 +54,8 @@ export function ClienteForm({
         </Select.Popover>
       </Select>
       <div className="flex items-end">
-        <Button type="submit" variant="primary" className="rounded-field bg-blue-600 text-white hover:bg-blue-700">
-          Crear
+        <Button type="submit" variant="primary" size="lg" className="rounded-field bg-accent text-accent-foreground hover:bg-accent-hover">
+          Crear cliente
         </Button>
       </div>
       {state?.error && <p className="text-xs text-danger sm:col-span-2">{state.error}</p>}

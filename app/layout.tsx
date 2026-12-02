@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
+import { getEmprendimientoCached } from "@/lib/emprendimiento";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,12 +19,19 @@ export const metadata: Metadata = {
   description: "Mini ERP para pequeños empresarios",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const emprendimiento = await getEmprendimientoCached();
+
   return (
     <html
       lang="es"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      style={
+        emprendimiento?.colorMarca
+          ? ({ "--accent": emprendimiento.colorMarca } as React.CSSProperties)
+          : undefined
+      }
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <AppShell>{children}</AppShell>
