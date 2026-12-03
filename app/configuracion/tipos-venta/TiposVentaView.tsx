@@ -5,6 +5,7 @@ import {Card} from "@heroui/react";
 import type {TipoVentaModel} from "@/lib/generated/prisma/models";
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
+import {cambiarRequiereDireccion} from "@/lib/services/tipoVentas";
 
 import {TipoVentaAcciones} from "./TipoVentaAcciones";
 import {TipoVentaForm} from "./TipoVentaForm";
@@ -22,6 +23,24 @@ const columns: DataTableColumn<TipoVentaModel>[] = [
       >
         {t.estado ? "Activo" : "Inactivo"}
       </span>
+    ),
+  },
+  {
+    id: "direccion",
+    name: "Dirección",
+    render: (t) => (
+      <button
+        type="button"
+        onClick={() => cambiarRequiereDireccion(t.idTipoVenta, !t.requiereDireccion)}
+        title="Si este tipo de venta pide lugar de entrega"
+        className={`cursor-pointer rounded-full px-2 py-0.5 text-xs transition-colors ${
+          t.requiereDireccion
+            ? "bg-accent-soft text-accent"
+            : "bg-default text-muted hover:bg-accent-soft/60"
+        }`}
+      >
+        {t.requiereDireccion ? "Sí" : "No"}
+      </button>
     ),
   },
   {

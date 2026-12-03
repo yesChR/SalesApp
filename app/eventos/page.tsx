@@ -2,7 +2,6 @@ import {Suspense} from "react";
 
 import {getEmprendimientoActual} from "@/lib/services/emprendimientos";
 import {getEventos} from "@/lib/services/eventos";
-import {getEstadoEventos} from "@/lib/services/estadoEventos";
 import {getProductos} from "@/lib/services/productos";
 
 import {EventosView} from "./EventosView";
@@ -10,17 +9,26 @@ import {EventosView} from "./EventosView";
 async function EventosLista() {
   const emprendimiento = await getEmprendimientoActual();
   const idEmprendimiento = emprendimiento.idEmprendimiento;
-  const [eventos, estadosEvento, productos] = await Promise.all([
+  const [eventos, productos] = await Promise.all([
     getEventos(idEmprendimiento),
-    getEstadoEventos(idEmprendimiento),
     getProductos(idEmprendimiento),
   ]);
 
   return (
     <EventosView
       idEmprendimiento={idEmprendimiento}
-      eventos={eventos.map((e) => ({
+      eventos={eventos.map(({pedidos: pedidosEvento, _count, ...e}) => ({
         ...e,
+        pedidosCount: _count.pedidos,
+        ventaReal: pedidosEvento.reduce(
+          (acc, p) =>
+            acc +
+            p.detalles.reduce(
+              (a, d) => a + d.cantidad * Number(d.eventoProducto.producto.precio),
+              0,
+            ),
+          0,
+        ),
         inversion: e.inversion ? Number(e.inversion) : null,
         eventoProductos: e.eventoProductos.map((ep) => ({
           idProducto: ep.idProducto,
@@ -29,7 +37,6 @@ async function EventosLista() {
           precio: Number(ep.producto.precio),
         })),
       }))}
-      estadosEvento={estadosEvento.filter((s) => s.estado)}
       productos={productos
         .filter((p) => p.estado)
         .map((p) => ({
@@ -44,7 +51,7 @@ async function EventosLista() {
 
 export default function EventosPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-muted">Cargando eventos…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-muted">Cargando sesiones de venta…</p>}>
       <EventosLista />
     </Suspense>
   );

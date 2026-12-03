@@ -10,6 +10,7 @@ export type ProductoEvento = {
   nombre: string;
   precio: number;
   imagen?: string | null;
+  disponible?: number;
 };
 export type ProductosSeleccion = Record<string, {sel: boolean; qty: number}>;
 
@@ -38,10 +39,12 @@ export function ProductosSelector({
   productos,
   value,
   onChange,
+  totalLabel = "Venta potencial",
 }: {
   productos: ProductoEvento[];
   value: ProductosSeleccion;
   onChange: (v: ProductosSeleccion) => void;
+  totalLabel?: string;
 }) {
   const [query, setQuery] = useState("");
   const carruselRef = useRef<HTMLDivElement>(null);
@@ -66,7 +69,10 @@ export function ProductosSelector({
   };
   const sumar = (p: ProductoEvento) => {
     const item = value[p.idProducto];
-    if (item) setItem(p.idProducto, {sel: true, qty: item.qty + 1});
+    if (item) {
+      const tope = p.disponible ?? Number.POSITIVE_INFINITY;
+      setItem(p.idProducto, {sel: true, qty: Math.min(item.qty + 1, tope)});
+    }
   };
 
   if (productos.length === 0) {
@@ -110,18 +116,21 @@ export function ProductosSelector({
         {visibles.map((p) => {
           const item = value[p.idProducto];
           const sel = !!item?.sel;
+          const agotado = p.disponible !== undefined && p.disponible <= 0 && !sel;
 
           return (
             <div
               key={p.idProducto}
               role="button"
-              tabIndex={0}
-              onClick={() => toggle(p)}
-              onKeyDown={(e) => e.key === "Enter" && toggle(p)}
-              className={`group relative flex w-32 shrink-0 snap-start cursor-pointer select-none flex-col gap-1.5 rounded-xl border p-2 text-left transition-all duration-150 ${
-                sel
-                  ? "border-accent bg-accent-soft shadow-sm ring-1 ring-accent"
-                  : "border-separator bg-surface hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-md"
+              tabIndex={agotado ? -1 : 0}
+              onClick={() => !agotado && toggle(p)}
+              onKeyDown={(e) => e.key === "Enter" && !agotado && toggle(p)}
+              className={`group relative flex w-32 shrink-0 snap-start select-none flex-col gap-1.5 rounded-xl border p-2 text-left transition-all duration-150 ${
+                agotado
+                  ? "cursor-not-allowed border-separator bg-surface opacity-50"
+                  : sel
+                    ? "cursor-pointer border-accent bg-accent-soft shadow-sm ring-1 ring-accent"
+                    : "cursor-pointer border-separator bg-surface hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-md"
               }`}
             >
               {sel && (
@@ -141,6 +150,12 @@ export function ProductosSelector({
               <span className="line-clamp-2 min-h-8 text-xs font-medium leading-tight">
                 {p.nombre}
               </span>
+
+              {p.disponible !== undefined && (
+                <span className={`text-[10px] ${p.disponible > 0 ? "text-muted" : "text-danger"}`}>
+                  {p.disponible > 0 ? `quedan ${p.disponible}` : "agotado"}
+                </span>
+              )}
 
               <div className="mt-auto flex items-center justify-between">
                 <span className="text-xs text-muted">{fmtCRC(p.precio)}</span>
@@ -177,7 +192,8 @@ export function ProductosSelector({
                         return;
                       }
                       const n = Math.floor(Number(raw));
-                      if (n > 0) setItem(p.idProducto, {sel: true, qty: n});
+                      const tope = p.disponible ?? Number.POSITIVE_INFINITY;
+                      if (n > 0) setItem(p.idProducto, {sel: true, qty: Math.min(n, tope)});
                     }}
                     className="w-10 bg-transparent text-center text-sm font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
@@ -205,7 +221,7 @@ export function ProductosSelector({
             {seleccionados.length} producto{seleccionados.length !== 1 && "s"}
           </span>
           <span className="text-sm font-bold">
-            Venta potencial: {fmtCRC(total)}
+            {totalLabel}: {fmtCRC(total)}
           </span>
         </div>
       )}

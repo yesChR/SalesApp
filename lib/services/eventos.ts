@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { leerCampo, type CatalogoFormState } from "./helpers";
 
 async function existeNombre(idEmprendimiento: string, nombre: string, excludeId?: string) {
-  const found = await prisma.evento.findFirst({
+  const found = await prisma.sesionVenta.findFirst({
     where: {
       idEmprendimiento,
       nombre: { equals: nombre, mode: "insensitive" },
@@ -42,20 +42,51 @@ function leerProductos(formData: FormData): {idProducto: string; cantidadTotal: 
   }
 }
 
+const fmtFecha = (d: Date) =>
+  `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+
+function nombreAutomatico(fechaInicio: Date | null, fechaFin: Date | null): string {
+  const ini = fechaInicio ?? fechaFin;
+  if (ini && fechaInicio && fechaFin && ini.getTime() !== fechaFin.getTime()) {
+    return `Sesión del ${fmtFecha(fechaInicio)} al ${fmtFecha(fechaFin)}`;
+  }
+  return `Sesión del ${fmtFecha(ini ?? new Date())}`;
+}
+
+async function nombreUnico(idEmprendimiento: string, fechaInicio: Date | null, fechaFin: Date | null) {
+  const base = nombreAutomatico(fechaInicio, fechaFin);
+  let nombre = base;
+  for (let i = 2; await existeNombre(idEmprendimiento, nombre); i++) {
+    nombre = `${base} (${i})`;
+  }
+  return nombre;
+}
+
 function leerEventoData(formData: FormData) {
   return {
-    nombre: leerCampo(formData, "nombre"),
     fechaInicio: leerFecha(formData, "fechaInicio"),
     fechaFin: leerFecha(formData, "fechaFin"),
     inversion: leerInversion(formData),
-    idEstadoEvento: leerCampo(formData, "idEstadoEvento") || null,
   };
 }
 
 export async function getEventos(idEmprendimiento: string) {
-  return prisma.evento.findMany({
+  return prisma.sesionVenta.findMany({
     where: { idEmprendimiento },
-    include: { estadoEvento: true, eventoProductos: { include: { producto: true } } },
+    include: {
+      eventoProductos: {include: {producto: {include: {archivo: true}}}},
+      _count: {select: {pedidos: true}},
+      pedidos: {
+        select: {
+          detalles: {
+            select: {
+              cantidad: true,
+              eventoProducto: {select: {producto: {select: {precio: true}}}},
+            },
+          },
+        },
+      },
+    },
     orderBy: { fechaInicio: { sort: "desc", nulls: "last" } },
   });
 }
@@ -66,14 +97,11 @@ export async function crearEvento(
   formData: FormData,
 ): Promise<CatalogoFormState> {
   const data = leerEventoData(formData);
-  if (!data.nombre) return { error: "El nombre es obligatorio" };
-  if (await existeNombre(idEmprendimiento, data.nombre)) {
-    return { error: `Ya existe un evento llamado "${data.nombre}"` };
-  }
+  const nombre = await nombreUnico(idEmprendimiento, data.fechaInicio, data.fechaFin);
 
   const productos = leerProductos(formData);
   await prisma.$transaction(async (tx) => {
-    const evento = await tx.evento.create({ data: { ...data, idEmprendimiento } });
+    const evento = await tx.sesionVenta.create({ data: { ...data, nombre, idEmprendimiento } });
     if (productos.length) {
       await tx.eventoProducto.createMany({
         data: productos.map((p) => ({
@@ -95,18 +123,14 @@ export async function actualizarEvento(
   formData: FormData,
 ): Promise<CatalogoFormState> {
   const data = leerEventoData(formData);
-  if (!data.nombre) return { error: "El nombre es obligatorio" };
 
-  const actual = await prisma.evento.findUnique({
+  const actual = await prisma.sesionVenta.findUnique({
     where: { idEvento: id },
     select: { idEmprendimiento: true },
   });
-  if (!actual) return { error: "El evento no existe" };
-  if (await existeNombre(actual.idEmprendimiento, data.nombre, id)) {
-    return { error: `Ya existe otro evento llamado "${data.nombre}"` };
-  }
+  if (!actual) return { error: "La sesión de venta no existe" };
 
-  await prisma.evento.update({ where: { idEvento: id }, data });
+  await prisma.sesionVenta.update({ where: { idEvento: id }, data });
   revalidatePath("/eventos");
   return {ok: true};
 }
@@ -115,7 +139,7 @@ export async function guardarProductosEvento(
   idEvento: string,
   items: {idProducto: string; cantidadTotal: number}[],
 ) {
-  const evento = await prisma.evento.findUnique({
+  const evento = await prisma.sesionVenta.findUnique({
     where: { idEvento },
     select: { idEmprendimiento: true },
   });
@@ -136,8 +160,30 @@ export async function guardarProductosEvento(
   return {ok: true};
 }
 
+export async function toggleCancelarEvento(id: string) {
+  const evento = await prisma.sesionVenta.findUnique({
+    where: { idEvento: id },
+    select: { cancelada: true },
+  });
+  if (!evento) return;
+  await prisma.sesionVenta.update({
+    where: { idEvento: id },
+    data: { cancelada: !evento.cancelada },
+  });
+  revalidatePath("/eventos");
+  return {ok: true};
+}
+
 export async function eliminarEvento(id: string) {
-  await prisma.evento.delete({ where: { idEvento: id } });
+  const evento = await prisma.sesionVenta.findUnique({
+    where: { idEvento: id },
+    select: { _count: {select: {pedidos: true}} },
+  });
+  if (!evento) return {error: "La sesión de venta no existe"};
+  if (evento._count.pedidos > 0) {
+    return {error: "Tiene pedidos registrados. Usá «Cancelar sesión» en vez de eliminarla."};
+  }
+  await prisma.sesionVenta.delete({ where: { idEvento: id } });
   revalidatePath("/eventos");
   return {ok: true};
 }

@@ -1,27 +1,24 @@
 "use client";
 
-import {Button, Card} from "@heroui/react";
-import {Check} from "@gravity-ui/icons";
+import {Card} from "@heroui/react";
 
 import type {
   ClienteModel,
-  EstadoPedidoModel,
   MetodoPagoModel,
   TipoVentaModel,
 } from "@/lib/generated/prisma/models";
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
-import {marcarEntregado} from "@/lib/services/pedidos";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
 
 import {PedidoAcciones} from "./PedidoAcciones";
 import {PedidoForm} from "./PedidoForm";
-import type {EventoConProductos, PedidoLista} from "./types";
+import {totalPedido, type EventoConProductos, type PedidoLista} from "./types";
 import {fmtCRC} from "../eventos/ProductosSelector";
 
 const columns: DataTableColumn<PedidoLista>[] = [
   {
     id: "evento",
-    name: "Evento",
+    name: "Sesión de venta",
     render: (p) => p.evento.nombre,
   },
   {
@@ -29,22 +26,34 @@ const columns: DataTableColumn<PedidoLista>[] = [
     name: "Cliente",
     render: (p) => `${p.cliente.nombre} ${p.cliente.apellido ?? ""}`.trim(),
   },
-  {id: "producto", name: "Producto", render: (p) => p.producto.nombre},
-  {id: "cantidad", name: "Cant.", align: "center", render: (p) => p.cantidad},
+  {
+    id: "residencia",
+    name: "Residencia",
+    render: (p) => p.cliente.residencia?.nombre ?? "—",
+  },
+  {
+    id: "lugar",
+    name: "Lugar de entrega",
+    render: (p) => p.lugarEntrega ?? "—",
+  },
+  {
+    id: "productos",
+    name: "Productos",
+    render: (p) =>
+      p.detalles.map((d) => `${d.producto.nombre} ×${d.cantidad}`).join(", "),
+  },
   {
     id: "total",
     name: "Total",
     render: (p) => (
-      <span className="font-semibold text-accent">
-        {fmtCRC(p.producto.precio * p.cantidad)}
-      </span>
+      <span className="font-semibold text-accent">{fmtCRC(totalPedido(p))}</span>
     ),
   },
   {
     id: "saldo",
     name: "Saldo",
     render: (p) => {
-      const total = p.producto.precio * p.cantidad;
+      const total = totalPedido(p);
       const pagado = p.abonos.reduce((acc, a) => acc + a.monto, 0);
       const saldo = total - pagado;
       return saldo <= 0 ? (
@@ -59,33 +68,22 @@ const columns: DataTableColumn<PedidoLista>[] = [
     },
   },
   {
-    id: "entregado",
-    name: "Entregado",
-    align: "center",
-    render: (p) => (
-      <Button
-        variant="tertiary"
-        isIconOnly
-        size="sm"
-        aria-label={p.entregado ? "Marcar no entregado" : "Marcar entregado"}
-        onPress={() => marcarEntregado(p.idPedido, !p.entregado)}
-        className={p.entregado ? "text-accent" : "text-muted"}
-      >
-        <Check className="size-4" />
-      </Button>
-    ),
-  },
-  {
     id: "estado",
     name: "Estado",
-    render: (p) =>
-      p.estadoPedido ? (
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">
-          {p.estadoPedido.nombre}
-        </span>
-      ) : (
-        <span className="text-muted">—</span>
-      ),
+    render: (p) => {
+      const total = totalPedido(p);
+      const pagado = p.abonos.reduce((acc, a) => acc + a.monto, 0);
+      const saldo = total - pagado;
+      const [texto, cls] =
+        saldo <= 0
+          ? ["Cancelado", "bg-accent text-accent-foreground"]
+          : pagado > 0
+            ? ["Abonando", "bg-accent-soft text-accent"]
+            : ["Debiendo", "bg-default text-muted"];
+      return (
+        <span className={`rounded-full px-2 py-0.5 text-xs ${cls}`}>{texto}</span>
+      );
+    },
   },
   {
     id: "pago",
@@ -99,7 +97,6 @@ export function PedidosView({
   pedidos,
   clientes,
   eventos,
-  estadosPedido,
   metodosPago,
   tiposVenta,
 }: {
@@ -107,7 +104,6 @@ export function PedidosView({
   pedidos: PedidoLista[];
   clientes: ClienteModel[];
   eventos: EventoConProductos[];
-  estadosPedido: EstadoPedidoModel[];
   metodosPago: MetodoPagoModel[];
   tiposVenta: TipoVentaModel[];
 }) {
@@ -128,7 +124,6 @@ export function PedidosView({
               clientes={clientes}
               eventos={eventos}
               pedidos={pedidos}
-              estadosPedido={estadosPedido}
               metodosPago={metodosPago}
               tiposVenta={tiposVenta}
             />
@@ -152,8 +147,7 @@ export function PedidosView({
                       clientes={clientes}
                       eventos={eventos}
                       pedidos={pedidos}
-                      estadosPedido={estadosPedido}
-                      metodosPago={metodosPago}
+                              metodosPago={metodosPago}
                       tiposVenta={tiposVenta}
                     />
                   ),
@@ -166,8 +160,9 @@ export function PedidosView({
                 p.evento.nombre,
                 p.cliente.nombre,
                 p.cliente.apellido,
-                p.producto.nombre,
-                p.estadoPedido?.nombre,
+                ...p.detalles.map((d) => d.producto.nombre),
+                p.cliente.residencia?.nombre,
+                p.lugarEntrega,
                 p.metodoPago?.nombre,
               ]}
               searchPlaceholder="Buscar pedido…"

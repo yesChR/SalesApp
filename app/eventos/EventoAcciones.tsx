@@ -10,22 +10,21 @@ import {
   Dropdown,
   Input,
   Label,
-  ListBox,
   RangeCalendar,
-  Select,
   Separator,
   TextField,
   useOverlayState,
 } from "@heroui/react";
 import {parseDate} from "@internationalized/date";
-import {Box, EllipsisVertical, Pencil, TrashBin} from "@gravity-ui/icons";
+import {Ban, Box, EllipsisVertical, Pencil, TrashBin} from "@gravity-ui/icons";
 
 import {FormModal} from "@/components/ui/FormModal";
-import type {EstadoEventoModel, EventoModel} from "@/lib/generated/prisma/models";
+import type {SesionVentaModel} from "@/lib/generated/prisma/models";
 import {
   actualizarEvento,
   eliminarEvento,
   guardarProductosEvento,
+  toggleCancelarEvento,
 } from "@/lib/services/eventos";
 
 import {
@@ -36,9 +35,10 @@ import {
   type ProductosSeleccion,
 } from "./ProductosSelector";
 
-export type EventoLista = Omit<EventoModel, "inversion"> & {
+export type EventoLista = Omit<SesionVentaModel, "inversion"> & {
   inversion: number | null;
-  estadoEvento: EstadoEventoModel | null;
+  ventaReal: number;
+  pedidosCount: number;
   eventoProductos: {idProducto: string; cantidadTotal: number; nombre: string; precio: number}[];
 };
 
@@ -48,11 +48,9 @@ const fechaInput = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 1
 
 export function EventoAcciones({
   evento,
-  estadosEvento,
   productos,
 }: {
   evento: EventoLista;
-  estadosEvento: EstadoEventoModel[];
   productos: ProductoEvento[];
 }) {
   const editModal = useOverlayState();
@@ -64,6 +62,7 @@ export function EventoAcciones({
 
   const [seleccion, setSeleccion] = useState<ProductosSeleccion>({});
   const [guardando, setGuardando] = useState(false);
+  const tienePedidos = evento.pedidosCount > 0;
 
   useEffect(() => {
     if (state?.ok) editModal.close();
@@ -84,6 +83,7 @@ export function EventoAcciones({
   const onMenuAction = (key: React.Key) => {
     if (key === "editar") editModal.open();
     if (key === "productos") abrirProductos();
+    if (key === "cancelar") toggleCancelarEvento(evento.idEvento);
     if (key === "eliminar") eliminarEvento(evento.idEvento);
   };
 
@@ -109,10 +109,21 @@ export function EventoAcciones({
           <Box className="size-4" />
         </Button>
         <Button
+          variant="tertiary"
+          isIconOnly
+          size="sm"
+          aria-label={evento.cancelada ? "Reactivar sesión" : "Cancelar sesión"}
+          className={evento.cancelada ? "text-danger" : undefined}
+          onPress={() => toggleCancelarEvento(evento.idEvento)}
+        >
+          <Ban className="size-4" />
+        </Button>
+        <Button
           variant="danger-soft"
           isIconOnly
           size="sm"
-          aria-label="Eliminar"
+          aria-label={tienePedidos ? "No se puede eliminar: tiene pedidos" : "Eliminar"}
+          isDisabled={tienePedidos}
           onPress={() => eliminarEvento(evento.idEvento)}
         >
           <TrashBin className="size-4" />
@@ -132,7 +143,7 @@ export function EventoAcciones({
                 </div>
                 <div className="flex flex-col">
                   <Label>Editar</Label>
-                  <Description>Cambiar los datos del evento</Description>
+                  <Description>Cambiar los datos dla sesión de venta</Description>
                 </div>
               </Dropdown.Item>
               <Dropdown.Item id="productos" textValue="Productos">
@@ -144,14 +155,27 @@ export function EventoAcciones({
                   <Description>Asignar productos y cantidades</Description>
                 </div>
               </Dropdown.Item>
+              <Dropdown.Item id="cancelar" textValue={evento.cancelada ? "Reactivar sesión" : "Cancelar sesión"}>
+                <div className="flex h-8 items-start justify-center pt-px">
+                  <Ban className="size-4 shrink-0 text-muted" />
+                </div>
+                <div className="flex flex-col">
+                  <Label>{evento.cancelada ? "Reactivar sesión" : "Cancelar sesión"}</Label>
+                  <Description>
+                    {evento.cancelada ? "Volver a activarla" : "No se realizó la venta"}
+                  </Description>
+                </div>
+              </Dropdown.Item>
               <Separator />
-              <Dropdown.Item id="eliminar" textValue="Eliminar" variant="danger">
+              <Dropdown.Item id="eliminar" textValue="Eliminar" variant="danger" isDisabled={tienePedidos}>
                 <div className="flex h-8 items-start justify-center pt-px">
                   <TrashBin className="size-4 shrink-0 text-danger" />
                 </div>
                 <div className="flex flex-col">
                   <Label>Eliminar</Label>
-                  <Description>Borrar permanentemente</Description>
+                  <Description>
+                    {tienePedidos ? "Tiene pedidos — usá Cancelar sesión" : "Borrar permanentemente"}
+                  </Description>
                 </div>
               </Dropdown.Item>
             </Dropdown.Menu>
@@ -160,37 +184,14 @@ export function EventoAcciones({
       </div>
 
       <FormModal
-        title="Editar evento"
+        title="Editar sesión de venta"
         isOpen={editModal.isOpen}
         onOpenChange={editModal.setOpen}
       >
         <form action={formAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TextField name="nombre" isRequired defaultValue={evento.nombre}>
-            <Label>Nombre</Label>
-            <Input />
-          </TextField>
-          <Select
-            name="idEstadoEvento"
-            placeholder="Seleccionar estado"
-            defaultSelectedKey={evento.idEstadoEvento ?? undefined}
-          >
-            <Label>Estado</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {estadosEvento.map((e) => (
-                  <ListBox.Item key={e.idEstadoEvento} id={e.idEstadoEvento} textValue={e.nombre}>
-                    {e.nombre}
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+
           <DateRangePicker
-            aria-label="Fechas del evento"
+            aria-label="Fechas dla sesión de venta"
             className="sm:col-span-2"
             startName="fechaInicio"
             endName="fechaFin"
@@ -219,7 +220,7 @@ export function EventoAcciones({
               </DateField.Suffix>
             </DateField.Group>
             <DateRangePicker.Popover>
-              <RangeCalendar aria-label="Fechas del evento">
+              <RangeCalendar aria-label="Fechas dla sesión de venta">
                 <RangeCalendar.Header>
                   <RangeCalendar.Heading />
                   <RangeCalendar.NavButton slot="previous" />

@@ -3,8 +3,6 @@
 import {Card, Disclosure} from "@heroui/react";
 import {ChevronDown} from "@gravity-ui/icons";
 
-import type {EstadoEventoModel} from "@/lib/generated/prisma/models";
-
 import {EventoAcciones, type EventoLista} from "./EventoAcciones";
 import {fmtCRC, type ProductoEvento} from "./ProductosSelector";
 
@@ -12,11 +10,8 @@ const fmtFecha = (d: Date | null) =>
   d ? new Date(d).toISOString().slice(0, 10).split("-").reverse().join("/") : "";
 
 function estadoDelEvento(e: EventoLista): {label: string; clase: string} {
-  if (e.estadoEvento) {
-    return {
-      label: e.estadoEvento.nombre,
-      clase: "bg-accent-soft text-accent",
-    };
+  if (e.cancelada) {
+    return {label: "Cancelada", clase: "bg-danger-soft text-danger"};
   }
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
@@ -24,27 +19,22 @@ function estadoDelEvento(e: EventoLista): {label: string; clase: string} {
   const fin = e.fechaFin ? new Date(e.fechaFin) : null;
 
   if (fin && hoy > fin) {
-    return {label: "Finalizado", clase: "bg-accent-soft text-accent"};
+    return {label: "Finalizado", clase: "bg-default text-muted"};
   }
   if (ini && hoy < ini) {
-    return {
-      label: "Programado",
-      clase: "bg-accent-soft text-accent",
-    };
+    return {label: "Programado", clase: "bg-accent-soft text-accent"};
   }
   if (ini || fin) {
-    return {label: "En curso", clase: "bg-accent-soft text-accent"};
+    return {label: "En curso", clase: "bg-accent text-accent-foreground"};
   }
-  return {label: "Sin fecha", clase: "bg-accent-soft text-accent"};
+  return {label: "Sin fecha", clase: "bg-default text-muted"};
 }
 
 export function EventoCard({
   evento,
-  estadosEvento,
   productos,
 }: {
   evento: EventoLista;
-  estadosEvento: EstadoEventoModel[];
   productos: ProductoEvento[];
 }) {
   const estado = estadoDelEvento(evento);
@@ -66,11 +56,7 @@ export function EventoCard({
               </span>
             </div>
           </div>
-          <EventoAcciones
-            evento={evento}
-            estadosEvento={estadosEvento}
-            productos={productos}
-          />
+          <EventoAcciones evento={evento} productos={productos} />
         </div>
 
         <p className="text-sm text-muted">
@@ -114,9 +100,21 @@ export function EventoCard({
           <p className="text-sm text-muted">Sin productos asignados</p>
         )}
 
-        <div className="mt-auto flex items-baseline justify-between border-t border-separator pt-3">
-          <span className="text-sm text-muted">Venta potencial</span>
-          <span className="text-lg font-bold text-accent">{fmtCRC(ventaPotencial)}</span>
+        <div className="mt-auto flex flex-col gap-1 border-t border-separator pt-3">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-muted">Venta potencial</span>
+            <span className="text-lg font-bold text-accent">{fmtCRC(ventaPotencial)}</span>
+          </div>
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-muted">Vendido</span>
+            <span className="text-sm font-semibold">{fmtCRC(evento.ventaReal)}</span>
+          </div>
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm text-muted">Restante</span>
+            <span className="text-sm font-medium text-muted">
+              {fmtCRC(Math.max(ventaPotencial - evento.ventaReal, 0))}
+            </span>
+          </div>
         </div>
       </Card.Content>
     </Card>

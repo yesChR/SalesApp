@@ -11,67 +11,102 @@ export async function getPedidos(idEmprendimiento: string) {
   return prisma.pedido.findMany({
     where: {idEmprendimiento},
     include: {
-      cliente: true,
-      eventoProducto: {include: {evento: true, producto: true}},
+      cliente: {include: {residencia: true}},
+      evento: true,
+      detalles: {include: {eventoProducto: {include: {producto: true}}}},
       estadoPedido: true,
       metodoPago: true,
       tipoVenta: true,
       archivo: true,
       abonos: {orderBy: {fecha: "desc"}},
     },
-    orderBy: [{eventoProducto: {evento: {nombre: "asc"}}}, {cliente: {nombre: "asc"}}],
+    orderBy: [{evento: {nombre: "asc"}}, {cliente: {nombre: "asc"}}],
   });
 }
+
+type DetalleInput = {idProducto: string; cantidad: number};
 
 function leerDatosPedido(formData: FormData) {
   const idEvento = leerCampo(formData, "idEvento");
   const idCliente = leerCampo(formData, "idCliente");
-  const idProducto = leerCampo(formData, "idProducto");
-  const cantidad = Math.floor(Number(leerCampo(formData, "cantidad") || "1"));
 
-  if (!idEvento) return {error: "Seleccioná un evento"};
-  if (!idCliente) return {error: "Seleccioná un cliente"};
-  if (!idProducto) return {error: "Seleccioná un producto"};
-  if (!Number.isFinite(cantidad) || cantidad < 1) {
-    return {error: "La cantidad debe ser al menos 1"};
-  }
+  if (!idEvento) return {error: "Seleccioná una sesión de venta"} as const;
+  if (!idCliente) return {error: "Seleccioná un cliente"} as const;
+
+  // Filas dinámicas: getAll conserva el orden del documento por nombre
+  const productos = formData.getAll("detalleProducto").map(String).filter(Boolean);
+  const cantidades = formData.getAll("detalleCantidad").map(String);
+
+  const porProducto = new Map<string, number>();
+  productos.forEach((idProducto, i) => {
+    const c = Math.floor(Number(cantidades[i] || "1"));
+    porProducto.set(idProducto, (porProducto.get(idProducto) ?? 0) + (c > 0 ? c : 1));
+  });
+  const detalles: DetalleInput[] = [...porProducto.entries()].map(
+    ([idProducto, cantidad]) => ({idProducto, cantidad}),
+  );
+
+  if (detalles.length === 0) return {error: "Agregá al menos un producto"} as const;
 
   return {
     idEvento,
     idCliente,
-    idProducto,
-    cantidad,
-    idEstadoPedido: leerCampo(formData, "idEstadoPedido") || null,
+    detalles,
     idMetodoPago: leerCampo(formData, "idMetodoPago") || null,
     idTipoVenta: leerCampo(formData, "idTipoVenta") || null,
+    lugarEntrega: leerCampo(formData, "lugarEntrega") || null,
   };
+}
+
+async function esTipoDomicilio(idTipoVenta: string | null) {
+  if (!idTipoVenta) return false;
+  const tipo = await prisma.tipoVenta.findUnique({
+    where: {idTipoVenta},
+    select: {requiereDireccion: true},
+  });
+  return tipo?.requiereDireccion ?? false;
 }
 
 async function validarStock(
   idEvento: string,
-  idProducto: string,
-  cantidad: number,
+  detalles: DetalleInput[],
   excludePedidoId?: string,
 ): Promise<string | null> {
-  const ep = await prisma.eventoProducto.findUnique({
-    where: {idEvento_idProducto: {idEvento, idProducto}},
-    include: {producto: {select: {nombre: true}}},
-  });
-  if (!ep) return "Ese producto no está asignado al evento";
+  for (const d of detalles) {
+    const ep = await prisma.eventoProducto.findUnique({
+      where: {idEvento_idProducto: {idEvento, idProducto: d.idProducto}},
+      include: {producto: {select: {nombre: true}}},
+    });
+    if (!ep) return "Ese producto no está asignado a la sesión de venta";
 
-  const vendidos = await prisma.pedido.aggregate({
-    _sum: {cantidad: true},
-    where: {
-      idEvento,
-      idProducto,
-      ...(excludePedidoId ? {idPedido: {not: excludePedidoId}} : {}),
-    },
-  });
-  const disponible = ep.cantidadTotal - (vendidos._sum.cantidad ?? 0);
-  if (cantidad > disponible) {
-    return `Solo quedan ${disponible} unidades de "${ep.producto.nombre}" en ese evento`;
+    const vendidos = await prisma.pedidoDetalle.aggregate({
+      _sum: {cantidad: true},
+      where: {
+        idEvento,
+        idProducto: d.idProducto,
+        ...(excludePedidoId ? {idPedido: {not: excludePedidoId}} : {}),
+      },
+    });
+    const disponible = ep.cantidadTotal - (vendidos._sum.cantidad ?? 0);
+    if (d.cantidad > disponible) {
+      return `Solo quedan ${disponible} unidades de "${ep.producto.nombre}" en esa sesión de venta`;
+    }
   }
   return null;
+}
+
+async function totalDeDetalles(idEvento: string, detalles: DetalleInput[]) {
+  const eps = await prisma.eventoProducto.findMany({
+    where: {idEvento, idProducto: {in: detalles.map((d) => d.idProducto)}},
+    select: {idProducto: true, producto: {select: {precio: true}}},
+  });
+  return detalles.reduce(
+    (acc, d) =>
+      acc +
+      Number(eps.find((e) => e.idProducto === d.idProducto)?.producto.precio ?? 0) *
+        d.cantidad,
+    0,
+  );
 }
 
 export async function crearPedido(
@@ -82,38 +117,54 @@ export async function crearPedido(
   const datos = leerDatosPedido(formData);
   if ("error" in datos) return {error: datos.error};
 
-  const errorStock = await validarStock(datos.idEvento, datos.idProducto, datos.cantidad);
+  const errorStock = await validarStock(datos.idEvento, datos.detalles);
   if (errorStock) return {error: errorStock};
 
+  if ((await esTipoDomicilio(datos.idTipoVenta)) && !datos.lugarEntrega) {
+    return {error: "Indicá el lugar de entrega para pedidos a domicilio"};
+  }
+
   const montoAbono = Number(leerCampo(formData, "montoAbono").replace(",", "."));
-  const esAbono =
-    datos.idEstadoPedido != null &&
-    (await prisma.estadoPedido.findUnique({
-      where: {idEstadoPedido: datos.idEstadoPedido},
-      select: {nombre: true},
-    }))?.nombre
-      .toLowerCase()
-      .includes("abono");
+
+  const total = await totalDeDetalles(datos.idEvento, datos.detalles);
+  const recibidoInput = Number(leerCampo(formData, "recibidoAbono").replace(",", "."));
 
   let abono = 0;
-  if (esAbono && Number.isFinite(montoAbono) && montoAbono > 0) {
-    const ep = await prisma.eventoProducto.findUnique({
-      where: {idEvento_idProducto: {idEvento: datos.idEvento, idProducto: datos.idProducto}},
-      select: {producto: {select: {precio: true}}},
-    });
-    const total = Number(ep?.producto.precio ?? 0) * datos.cantidad;
+  let recibidoAbono = 0;
+  if (Number.isFinite(montoAbono) && montoAbono > 0) {
     if (montoAbono > total) {
       return {error: `El abono no puede superar el total (₡${total.toLocaleString("es-CR")})`};
     }
     abono = montoAbono;
+    recibidoAbono = Number.isFinite(recibidoInput) && recibidoInput > 0 ? recibidoInput : abono;
+    if (recibidoAbono < abono) {
+      return {error: "El monto entregado es menor al abono"};
+    }
+  } else if (Number.isFinite(recibidoInput) && recibidoInput > 0) {
+    abono = Math.min(recibidoInput, total);
+    recibidoAbono = recibidoInput;
   }
 
   const pedido = await prisma.pedido.create({
-    data: {...datos, idEmprendimiento},
+    data: {
+      idEvento: datos.idEvento,
+      idCliente: datos.idCliente,
+      idMetodoPago: datos.idMetodoPago,
+      idTipoVenta: datos.idTipoVenta,
+      lugarEntrega: datos.lugarEntrega,
+      idEmprendimiento,
+      detalles: {
+        create: datos.detalles.map((d) => ({
+          idEvento: datos.idEvento,
+          idProducto: d.idProducto,
+          cantidad: d.cantidad,
+        })),
+      },
+    },
   });
   if (abono > 0) {
     await prisma.abono.create({
-      data: {monto: abono, recibido: abono, idPedido: pedido.idPedido},
+      data: {monto: abono, recibido: recibidoAbono, idPedido: pedido.idPedido},
     });
   }
   revalidatePath("/pedidos");
@@ -130,22 +181,37 @@ export async function actualizarPedido(
 
   const actual = await prisma.pedido.findUnique({
     where: {idPedido: id},
-    select: {idArchivo: true},
+    select: {idPedido: true},
   });
   if (!actual) return {error: "El pedido no existe"};
 
-  const errorStock = await validarStock(
-    datos.idEvento,
-    datos.idProducto,
-    datos.cantidad,
-    id,
-  );
+  const errorStock = await validarStock(datos.idEvento, datos.detalles, id);
   if (errorStock) return {error: errorStock};
 
-  await prisma.pedido.update({
-    where: {idPedido: id},
-    data: datos,
-  });
+  if ((await esTipoDomicilio(datos.idTipoVenta)) && !datos.lugarEntrega) {
+    return {error: "Indicá el lugar de entrega para pedidos a domicilio"};
+  }
+
+  await prisma.$transaction([
+    prisma.pedidoDetalle.deleteMany({where: {idPedido: id}}),
+    prisma.pedido.update({
+      where: {idPedido: id},
+      data: {
+        idEvento: datos.idEvento,
+        idCliente: datos.idCliente,
+        idMetodoPago: datos.idMetodoPago,
+        idTipoVenta: datos.idTipoVenta,
+        lugarEntrega: datos.lugarEntrega,
+        detalles: {
+          create: datos.detalles.map((d) => ({
+            idEvento: datos.idEvento,
+            idProducto: d.idProducto,
+            cantidad: d.cantidad,
+          })),
+        },
+      },
+    }),
+  ]);
   revalidatePath("/pedidos");
   return {ok: true};
 }
@@ -197,11 +263,22 @@ export async function registrarAbono(
 
   const pedido = await prisma.pedido.findUnique({
     where: {idPedido},
-    select: {cantidad: true, eventoProducto: {select: {producto: {select: {precio: true}}}}, abonos: {select: {monto: true}}},
+    select: {
+      detalles: {
+        select: {
+          cantidad: true,
+          eventoProducto: {select: {producto: {select: {precio: true}}}},
+        },
+      },
+      abonos: {select: {monto: true}},
+    },
   });
   if (!pedido) return {error: "El pedido no existe"};
 
-  const total = Number(pedido.eventoProducto.producto.precio) * pedido.cantidad;
+  const total = pedido.detalles.reduce(
+    (acc, d) => acc + Number(d.eventoProducto.producto.precio) * d.cantidad,
+    0,
+  );
   const pagado = pedido.abonos.reduce((acc, a) => acc + Number(a.monto), 0);
   const saldo = total - pagado;
   if (monto > saldo) {

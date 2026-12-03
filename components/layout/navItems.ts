@@ -13,7 +13,7 @@ export const navSections: NavItem[] = [
   {icon: Receipt, label: "Pedidos", href: "/pedidos"},
   {icon: Persons, label: "Clientes", href: "/clientes"},
   {icon: Box, label: "Productos", href: "/productos"},
-  {icon: Calendar, label: "Eventos", href: "/eventos"},
+  {icon: Calendar, label: "Sesiones de venta", href: "/eventos"},
 ];
 
 export const catalogsGroup: Omit<NavItem, "href"> = {
@@ -23,7 +23,6 @@ export const catalogsGroup: Omit<NavItem, "href"> = {
 
 export const catalogItems: {label: string; href: string}[] = [
   {label: "Estados de pedido", href: "/configuracion/estados-pedido"},
-  {label: "Estados de evento", href: "/configuracion/estados-evento"},
   {label: "Tipos de venta", href: "/configuracion/tipos-venta"},
   {label: "Métodos de pago", href: "/configuracion/metodos-pago"},
   {label: "Residencias", href: "/residencias"},

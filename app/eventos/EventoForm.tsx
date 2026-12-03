@@ -8,14 +8,11 @@ import {
   DateRangePicker,
   Input,
   Label,
-  ListBox,
   RangeCalendar,
-  Select,
   Separator,
   TextField,
 } from "@heroui/react";
 
-import type {EstadoEventoModel} from "@/lib/generated/prisma/models";
 import {crearEvento} from "@/lib/services/eventos";
 
 import {
@@ -27,11 +24,9 @@ import {
 
 export function EventoForm({
   idEmprendimiento,
-  estadosEvento,
   productos,
 }: {
   idEmprendimiento: string;
-  estadosEvento: EstadoEventoModel[];
   productos: ProductoEvento[];
 }) {
   const [state, formAction] = useActionState(
@@ -51,31 +46,10 @@ export function EventoForm({
 
   return (
     <form key={formKey} action={formAction} className="flex flex-col gap-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField name="nombre" isRequired>
-          <Label>Nombre</Label>
-          <Input placeholder="Ej. Feria de diciembre" />
-        </TextField>
-        <Select name="idEstadoEvento" placeholder="Seleccionar estado">
-          <Label>Estado</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {estadosEvento.map((e) => (
-                <ListBox.Item key={e.idEstadoEvento} id={e.idEstadoEvento} textValue={e.nombre}>
-                  {e.nombre}
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
         <DateRangePicker
-          aria-label="Fechas del evento"
+          aria-label="Fechas dla sesión de venta"
           className="sm:col-span-2"
           startName="fechaInicio"
           endName="fechaFin"
@@ -96,7 +70,7 @@ export function EventoForm({
             </DateField.Suffix>
           </DateField.Group>
           <DateRangePicker.Popover>
-            <RangeCalendar aria-label="Fechas del evento">
+            <RangeCalendar aria-label="Fechas dla sesión de venta">
               <RangeCalendar.Header>
                 <RangeCalendar.Heading />
                 <RangeCalendar.NavButton slot="previous" />
@@ -129,7 +103,7 @@ export function EventoForm({
 
       <div>
         <Button type="submit" variant="primary" size="lg" className="rounded-field bg-accent text-accent-foreground hover:bg-accent-hover">
-          Crear evento
+          Crear sesión de venta
         </Button>
       </div>
       {state?.error && <p className="text-xs text-danger">{state.error}</p>}

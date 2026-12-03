@@ -9,7 +9,7 @@ import {FormModal} from "@/components/ui/FormModal";
 import {eliminarAbono, registrarAbono} from "@/lib/services/pedidos";
 
 import {fmtCRC} from "../eventos/ProductosSelector";
-import type {PedidoLista} from "./types";
+import {totalPedido, type PedidoLista} from "./types";
 
 const fmtFecha = (d: Date) =>
   new Date(d).toISOString().slice(0, 10).split("-").reverse().join("/");
@@ -39,7 +39,7 @@ export function AbonosModal({
     }
   }, [state]);
 
-  const total = pedido.producto.precio * pedido.cantidad;
+  const total = totalPedido(pedido);
   const pagado = pedido.abonos.reduce((acc, a) => acc + a.monto, 0);
   const saldo = total - pagado;
   const vuelto = meDan > 0 ? meDan - monto : null;

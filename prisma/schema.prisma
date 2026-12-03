@@ -31,12 +31,11 @@ model Emprendimiento {
 
   archivo Archivo? @relation(fields: [idArchivo], references: [idArchivo])
   usuarios Usuario[]
-  estadoEventos EstadoEvento[]
   estadoClientes EstadoCliente[]
   estadoPedidos EstadoPedido[]
   tipoVentas TipoVenta[]
   metodoPagos MetodoPago[]
-  eventos Evento[]
+  eventos SesionVenta[]
   productos Producto[]
   clientes Cliente[]
   eventoProductos EventoProducto[]
@@ -53,21 +52,9 @@ model Usuario {
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
-  eventos Evento[]
+  eventos SesionVenta[]
 
   @@map("usuario")
-}
-
-model EstadoEvento {
-  idEstadoEvento String @id @default(uuid()) @map("id_estado_evento") @db.Uuid
-  nombre String
-  estado Boolean @default(true)
-  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
-
-  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
-  eventos Evento[]
-
-  @@map("estado_evento")
 }
 
 model EstadoCliente {
@@ -97,6 +84,7 @@ model TipoVenta {
   idTipoVenta String @id @default(uuid()) @map("id_tipo_venta") @db.Uuid
   nombre String
   estado Boolean @default(true)
+  requiereDireccion Boolean @default(false) @map("requiere_direccion")
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
@@ -127,22 +115,22 @@ model Residencia {
   @@map("residencia")
 }
 
-model Evento {
+model SesionVenta {
   idEvento String @id @default(uuid()) @map("id_evento") @db.Uuid
   nombre String
   fechaInicio DateTime? @map("fecha_inicio") @db.Date
   fechaFin DateTime? @map("fecha_fin") @db.Date
   inversion Decimal? @db.Decimal
-  idEstadoEvento String? @map("id_estado_evento") @db.Uuid
+  cancelada Boolean @default(false)
   idUsuario String? @map("id_usuario") @db.Uuid
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
-  estadoEvento EstadoEvento? @relation(fields: [idEstadoEvento], references: [idEstadoEvento])
   usuario Usuario? @relation(fields: [idUsuario], references: [idUsuario])
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
   eventoProductos EventoProducto[]
+  pedidos Pedido[]
 
-  @@map("evento")
+  @@map("sesion_venta")
 }
 
 model Producto {
@@ -185,10 +173,10 @@ model EventoProducto {
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
   cantidadTotal Int @default(0) @map("cantidad_total")
 
-  evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
+  evento SesionVenta @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
   producto Producto @relation(fields: [idProducto], references: [idProducto], onDelete: Cascade)
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
-  pedidos Pedido[]
+  detalles PedidoDetalle[]
 
   @@id([idEvento, idProducto])
   @@map("evento_producto")
@@ -196,18 +184,17 @@ model EventoProducto {
 
 model Pedido {
   idPedido String @id @default(uuid()) @map("id_pedido") @db.Uuid
-  cantidad Int @default(1)
   entregado Boolean @default(false)
+  lugarEntrega String? @map("lugar_entrega")
   idArchivo String? @map("id_archivo") @db.Uuid
   idCliente String @map("id_cliente") @db.Uuid
-  idProducto String @map("id_producto") @db.Uuid
   idEstadoPedido String? @map("id_estado_pedido") @db.Uuid
   idMetodoPago String? @map("id_metodo_pago") @db.Uuid
   idTipoVenta String? @map("id_tipo_venta") @db.Uuid
   idEvento String @map("id_evento") @db.Uuid
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
-  eventoProducto EventoProducto @relation(fields: [idEvento, idProducto], references: [idEvento, idProducto])
+  evento SesionVenta @relation(fields: [idEvento], references: [idEvento])
   archivo Archivo? @relation(fields: [idArchivo], references: [idArchivo])
   cliente Cliente @relation(fields: [idCliente], references: [idCliente])
   estadoPedido EstadoPedido? @relation(fields: [idEstadoPedido], references: [idEstadoPedido])
@@ -215,8 +202,22 @@ model Pedido {
   tipoVenta TipoVenta? @relation(fields: [idTipoVenta], references: [idTipoVenta])
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
   abonos Abono[]
+  detalles PedidoDetalle[]
 
   @@map("pedido")
+}
+
+model PedidoDetalle {
+  idDetalle String @id @default(uuid()) @map("id_detalle") @db.Uuid
+  cantidad Int @default(1)
+  idPedido String @map("id_pedido") @db.Uuid
+  idEvento String @map("id_evento") @db.Uuid
+  idProducto String @map("id_producto") @db.Uuid
+
+  pedido Pedido @relation(fields: [idPedido], references: [idPedido], onDelete: Cascade)
+  eventoProducto EventoProducto @relation(fields: [idEvento, idProducto], references: [idEvento, idProducto])
+
+  @@map("pedido_detalle")
 }
 
 model Abono {

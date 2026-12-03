@@ -20,15 +20,14 @@ import {FormModal} from "@/components/ui/FormModal";
 import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
 import type {
   ClienteModel,
-  EstadoPedidoModel,
   MetodoPagoModel,
   TipoVentaModel,
 } from "@/lib/generated/prisma/models";
 import {actualizarPedido, eliminarPedido, guardarComprobante} from "@/lib/services/pedidos";
 
 import {AbonosModal} from "./AbonosModal";
-import {stockDisponible} from "./PedidoForm";
-import {fmtCRC} from "../eventos/ProductosSelector";
+import {ProductosSelectorPedido, seleccionDeDetalles, stockDisponible} from "./PedidoForm";
+import type {ProductosSeleccion} from "../eventos/ProductosSelector";
 import type {EventoConProductos, PedidoLista} from "./types";
 
 export type {PedidoLista};
@@ -40,6 +39,8 @@ function SelectCatalogo<T extends {nombre: string}>({
   items,
   idKey,
   defaultKey,
+  selectedKey,
+  onSelectionChange,
 }: {
   name: string;
   label: string;
@@ -47,9 +48,17 @@ function SelectCatalogo<T extends {nombre: string}>({
   items: T[];
   idKey: keyof T & string;
   defaultKey?: string;
+  selectedKey?: string | null;
+  onSelectionChange?: (key: React.Key | null) => void;
 }) {
   return (
-    <Select name={name} placeholder={placeholder} defaultSelectedKey={defaultKey}>
+    <Select
+      name={name}
+      placeholder={placeholder}
+      defaultSelectedKey={defaultKey}
+      selectedKey={selectedKey}
+      onSelectionChange={onSelectionChange}
+    >
       <Label>{label}</Label>
       <Select.Trigger>
         <Select.Value />
@@ -73,7 +82,6 @@ export function PedidoAcciones({
   clientes,
   eventos,
   pedidos,
-  estadosPedido,
   metodosPago,
   tiposVenta,
 }: {
@@ -81,7 +89,6 @@ export function PedidoAcciones({
   clientes: ClienteModel[];
   eventos: EventoConProductos[];
   pedidos: PedidoLista[];
-  estadosPedido: EstadoPedidoModel[];
   metodosPago: MetodoPagoModel[];
   tiposVenta: TipoVentaModel[];
 }) {
@@ -98,7 +105,10 @@ export function PedidoAcciones({
   );
 
   const [idEvento, setIdEvento] = useState<string | null>(pedido.idEvento);
-  const [idProducto, setIdProducto] = useState<string | null>(pedido.idProducto);
+  const [idTipoVenta, setIdTipoVenta] = useState<string | null>(pedido.idTipoVenta);
+  const [seleccion, setSeleccion] = useState<ProductosSeleccion>(() =>
+    seleccionDeDetalles(pedido.detalles),
+  );
 
   useEffect(() => {
     if (state?.ok) editModal.close();
@@ -124,7 +134,22 @@ export function PedidoAcciones({
     [evento, pedidos, pedido.idPedido],
   );
 
+  // Al cambiar de evento, quita productos que no pertenecen al nuevo evento
+  useEffect(() => {
+    const ids = new Set(productosDelEvento.map((ep) => ep.idProducto));
+    setSeleccion((sel) => {
+      const limpia: ProductosSeleccion = {};
+      for (const [id, v] of Object.entries(sel)) {
+        if (v.sel && ids.has(id)) limpia[id] = v;
+      }
+      return limpia;
+    });
+  }, [productosDelEvento]);
+
   const nombreCliente = `${pedido.cliente.nombre} ${pedido.cliente.apellido ?? ""}`.trim();
+  const esDomicilio = tiposVenta.find(
+    (t) => t.idTipoVenta === idTipoVenta,
+  )?.requiereDireccion;
 
   return (
     <div className="flex justify-center gap-1">
@@ -227,12 +252,12 @@ export function PedidoAcciones({
         <form action={formAction} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Select
             name="idEvento"
-            placeholder="Seleccionar evento"
+            placeholder="Seleccionar sesión de venta"
             isRequired
             selectedKey={idEvento}
             onSelectionChange={(key) => setIdEvento(key as string | null)}
           >
-            <Label>Evento</Label>
+            <Label>Sesión de venta</Label>
             <Select.Trigger>
               <Select.Value />
               <Select.Indicator />
@@ -274,52 +299,12 @@ export function PedidoAcciones({
             </Select.Popover>
           </Select>
 
-          <Select
-            name="idProducto"
-            placeholder="Seleccionar producto"
-            isRequired
-            selectedKey={idProducto}
-            onSelectionChange={(key) => setIdProducto(key as string | null)}
-          >
-            <Label>Producto</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {productosDelEvento.map((ep) => (
-                  <ListBox.Item
-                    key={ep.idProducto}
-                    id={ep.idProducto}
-                    textValue={ep.producto.nombre}
-                    isDisabled={ep.disponible <= 0}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <span>{ep.producto.nombre}</span>
-                      <span className="text-xs text-muted">
-                        {fmtCRC(ep.producto.precio)} · quedan {ep.disponible}
-                      </span>
-                    </div>
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-
-          <TextField name="cantidad" defaultValue={String(pedido.cantidad)}>
-            <Label>Cantidad</Label>
-            <Input type="number" inputMode="numeric" min="1" step="1" />
-          </TextField>
-
-          <SelectCatalogo
-            name="idEstadoPedido"
-            label="Estado"
-            placeholder="Seleccionar estado"
-            items={estadosPedido}
-            idKey="idEstadoPedido"
-            defaultKey={pedido.idEstadoPedido ?? undefined}
+          <ProductosSelectorPedido
+            productosDelEvento={productosDelEvento}
+            seleccion={seleccion}
+            setSeleccion={setSeleccion}
           />
+
           <SelectCatalogo
             name="idMetodoPago"
             label="Método de pago"
@@ -335,7 +320,21 @@ export function PedidoAcciones({
             items={tiposVenta}
             idKey="idTipoVenta"
             defaultKey={pedido.idTipoVenta ?? undefined}
+            selectedKey={idTipoVenta}
+            onSelectionChange={(key) => setIdTipoVenta(key as string | null)}
           />
+
+          {(esDomicilio || pedido.lugarEntrega) && (
+            <TextField
+              name="lugarEntrega"
+              isRequired={esDomicilio}
+              defaultValue={pedido.lugarEntrega ?? ""}
+              className="sm:col-span-2"
+            >
+              <Label>Lugar de entrega</Label>
+              <Input placeholder="Dirección exacta o señas de dónde dejar el pedido" />
+            </TextField>
+          )}
 
           <div className="flex items-end sm:col-span-3">
             <Button
