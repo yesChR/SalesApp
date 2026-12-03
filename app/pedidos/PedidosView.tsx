@@ -1,17 +1,20 @@
 "use client";
 
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useState, useTransition} from "react";
 
-import {Button, Card, ListBox, Select} from "@heroui/react";
+import {Button, Card, Checkbox, ListBox, Select} from "@heroui/react";
 import {FunnelXmark} from "@gravity-ui/icons";
 
 import type {
   ClienteModel,
   MetodoPagoModel,
+  ResidenciaModel,
   TipoVentaModel,
 } from "@/lib/generated/prisma/models";
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
+
+import {marcarEntregado} from "@/lib/services/pedidos";
 
 import {PedidoAcciones} from "./PedidoAcciones";
 import {PedidoForm} from "./PedidoForm";
@@ -19,6 +22,12 @@ import {totalPedido, type EventoConProductos, type PedidoLista} from "./types";
 import {fmtCRC} from "../eventos/ProductosSelector";
 
 const columns: DataTableColumn<PedidoLista>[] = [
+  {
+    id: "entregado",
+    name: "✓",
+    align: "center",
+    render: (p) => <EntregadoCheck pedido={p} />,
+  },
   {
     id: "evento",
     name: "Sesión de venta",
@@ -101,6 +110,30 @@ const columns: DataTableColumn<PedidoLista>[] = [
   },
 ];
 
+function EntregadoCheck({pedido}: {pedido: PedidoLista}) {
+  const [marcado, setMarcado] = useState(pedido.entregado);
+  const [, startTransition] = useTransition();
+
+  useEffect(() => setMarcado(pedido.entregado), [pedido.entregado]);
+
+  return (
+    <Checkbox
+      aria-label={marcado ? "Marcar como no entregado" : "Marcar como entregado"}
+      isSelected={marcado}
+      onChange={(v) => {
+        setMarcado(v);
+        startTransition(() => marcarEntregado(pedido.idPedido, v));
+      }}
+    >
+      <Checkbox.Content>
+        <Checkbox.Control>
+          <Checkbox.Indicator />
+        </Checkbox.Control>
+      </Checkbox.Content>
+    </Checkbox>
+  );
+}
+
 function estadoPagoDe(p: PedidoLista): "debiendo" | "abonando" | "cancelado" {
   const pagado = p.abonos.reduce((acc, a) => acc + a.monto, 0);
   const saldo = totalPedido(p) - pagado;
@@ -164,6 +197,7 @@ export function PedidosView({
   eventos,
   metodosPago,
   tiposVenta,
+  residencias,
 }: {
   idEmprendimiento: string;
   pedidos: PedidoLista[];
@@ -171,21 +205,12 @@ export function PedidosView({
   eventos: EventoConProductos[];
   metodosPago: MetodoPagoModel[];
   tiposVenta: TipoVentaModel[];
+  residencias: ResidenciaModel[];
 }) {
   const [fSesion, setFSesion] = useState<string | null>(null);
   const [fCliente, setFCliente] = useState<string | null>(null);
   const [fEntrega, setFEntrega] = useState<string | null>(null);
   const [fEstado, setFEstado] = useState<string | null>(null);
-
-  const residencias = useMemo(
-    () =>
-      [...new Set(
-        pedidos
-          .map((p) => p.cliente.residencia?.nombre)
-          .filter((r): r is string => !!r),
-      )].sort(),
-    [pedidos],
-  );
 
   const hayFiltro = !!(fSesion || fCliente || fEntrega || fEstado);
 
@@ -194,7 +219,7 @@ export function PedidosView({
       pedidos.filter((p) => {
         if (fSesion && p.idEvento !== fSesion) return false;
         if (fCliente && p.idCliente !== fCliente) return false;
-        if (fEntrega && p.cliente.residencia?.nombre !== fEntrega) return false;
+        if (fEntrega && p.cliente.idResidencia !== fEntrega) return false;
         if (fEstado && estadoPagoDe(p) !== fEstado) return false;
         return true;
       }),
@@ -278,7 +303,7 @@ export function PedidosView({
                     <FiltroSelect
                       ariaLabel="Filtrar por entrega"
                       placeholder="Entrega"
-                      items={residencias.map((r) => ({id: r, nombre: r}))}
+                      items={residencias.map((r) => ({id: r.idResidencia, nombre: r.nombre}))}
                       value={fEntrega}
                       onChange={setFEntrega}
                     />

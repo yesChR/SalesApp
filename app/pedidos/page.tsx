@@ -4,6 +4,7 @@ import {getClientes} from "@/lib/services/clientes";
 import {getEmprendimientoActual} from "@/lib/services/emprendimientos";
 import {getEventos} from "@/lib/services/eventos";
 import {getMetodosPago} from "@/lib/services/metodosPago";
+import {getResidencias} from "@/lib/services/residencias";
 import {getPedidos} from "@/lib/services/pedidos";
 import {getTipoVentas} from "@/lib/services/tipoVentas";
 
@@ -11,13 +12,14 @@ import {PedidosView} from "./PedidosView";
 
 async function PedidosLista() {
   const emprendimiento = await getEmprendimientoActual();
-  const [pedidos, clientes, eventos, metodosPago, tiposVenta] =
+  const [pedidos, clientes, eventos, metodosPago, tiposVenta, residencias] =
     await Promise.all([
       getPedidos(emprendimiento.idEmprendimiento),
       getClientes(emprendimiento.idEmprendimiento),
       getEventos(emprendimiento.idEmprendimiento),
       getMetodosPago(emprendimiento.idEmprendimiento),
       getTipoVentas(emprendimiento.idEmprendimiento),
+      getResidencias(),
     ]);
 
   return (
@@ -63,6 +65,7 @@ async function PedidosLista() {
       }))}
       metodosPago={metodosPago.filter((m) => m.estado)}
       tiposVenta={tiposVenta.filter((t) => t.estado)}
+      residencias={residencias.filter((r) => r.estado)}
     />
   );
 }

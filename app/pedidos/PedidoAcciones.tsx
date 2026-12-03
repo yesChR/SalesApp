@@ -10,11 +10,10 @@ import {
   Label,
   ListBox,
   Select,
-  Separator,
   TextField,
   useOverlayState,
 } from "@heroui/react";
-import {ArrowDownToLine, EllipsisVertical, Pencil, Receipt, TrashBin, Wallet} from "@gravity-ui/icons";
+import {ArrowDownToLine, EllipsisVertical, Pencil, Receipt, Wallet} from "@gravity-ui/icons";
 
 import {FormModal} from "@/components/ui/FormModal";
 import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
@@ -23,7 +22,7 @@ import type {
   MetodoPagoModel,
   TipoVentaModel,
 } from "@/lib/generated/prisma/models";
-import {actualizarPedido, eliminarPedido, guardarComprobante} from "@/lib/services/pedidos";
+import {actualizarPedido, guardarComprobante} from "@/lib/services/pedidos";
 
 import {AbonosModal} from "./AbonosModal";
 import {ProductosSelectorPedido, seleccionDeDetalles, stockDisponible} from "./PedidoForm";
@@ -121,7 +120,6 @@ export function PedidoAcciones({
     if (key === "editar") editModal.open();
     if (key === "abonos") abonosModal.open();
     if (key === "comprobante") comprobanteModal.open();
-    if (key === "eliminar") eliminarPedido(pedido.idPedido);
   };
 
   const evento = eventos.find((e) => e.idEvento === idEvento);
@@ -183,15 +181,6 @@ export function PedidoAcciones({
             className={pedido.archivo?.ruta ? "size-4 text-accent" : "size-4"}
           />
         </Button>
-        <Button
-          variant="danger-soft"
-          isIconOnly
-          size="sm"
-          aria-label="Eliminar"
-          onPress={() => eliminarPedido(pedido.idPedido)}
-        >
-          <TrashBin className="size-4" />
-        </Button>
       </div>
 
       <div className="md:hidden">
@@ -228,16 +217,7 @@ export function PedidoAcciones({
                   <Description>Adjuntar foto del pago</Description>
                 </div>
               </Dropdown.Item>
-              <Separator />
-              <Dropdown.Item id="eliminar" textValue="Eliminar" variant="danger">
-                <div className="flex h-8 items-start justify-center pt-px">
-                  <TrashBin className="size-4 shrink-0 text-danger" />
-                </div>
-                <div className="flex flex-col">
-                  <Label>Eliminar</Label>
-                  <Description>Borrar permanentemente</Description>
-                </div>
-              </Dropdown.Item>
+
             </Dropdown.Menu>
           </Dropdown.Popover>
         </Dropdown>
