@@ -110,7 +110,7 @@ const columns: DataTableColumn<PedidoLista>[] = [
   },
 ];
 
-function EntregadoCheck({pedido}: {pedido: PedidoLista}) {
+export function EntregadoCheck({pedido}: {pedido: {idPedido: string; entregado: boolean}}) {
   const [marcado, setMarcado] = useState(pedido.entregado);
   const [, startTransition] = useTransition();
 

@@ -185,6 +185,7 @@ model EventoProducto {
 model Pedido {
   idPedido String @id @default(uuid()) @map("id_pedido") @db.Uuid
   entregado Boolean @default(false)
+  creadoEn DateTime @default(now()) @map("creado_en")
   lugarEntrega String? @map("lugar_entrega")
   idArchivo String? @map("id_archivo") @db.Uuid
   idCliente String @map("id_cliente") @db.Uuid
