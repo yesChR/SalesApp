@@ -2,13 +2,12 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 
+import { requireUsuario } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function getEmprendimientoActual() {
-  const existente = await prisma.emprendimiento.findFirst();
-  if (existente) return existente;
-
-  return prisma.emprendimiento.create({ data: { nombre: "Mi emprendimiento" } });
+  const usuario = await requireUsuario();
+  return usuario.emprendimiento;
 }
 
 export async function guardarColorMarca(idEmprendimiento: string, colorMarca: string) {
@@ -19,7 +18,7 @@ export async function guardarColorMarca(idEmprendimiento: string, colorMarca: st
     where: { idEmprendimiento },
     data: { colorMarca },
   });
-  updateTag("emprendimiento");
+  updateTag(`emprendimiento-${idEmprendimiento}`);
   revalidatePath("/", "layout");
   return { ok: true };
 }

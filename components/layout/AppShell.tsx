@@ -1,16 +1,22 @@
 "use client";
 
-import {Button, Description, Dropdown, Label} from "@heroui/react";
-import {
-  ArrowRightFromSquare,
-  ArrowRightToSquare,
-  Person,
-} from "@gravity-ui/icons";
+import {Button, Description, Dropdown, Label, Separator} from "@heroui/react";
+import {ArrowRightFromSquare, Person} from "@gravity-ui/icons";
+
+import {cerrarSesion} from "@/lib/services/auth";
 
 import {Navigation} from "./Navigation";
 import {NavList} from "./NavList";
 
-export function AppShell({children}: {children: React.ReactNode}) {
+export function AppShell({
+  children,
+  usuarioNombre,
+  emprendimiento,
+}: {
+  children: React.ReactNode;
+  usuarioNombre: string;
+  emprendimiento: string;
+}) {
   return (
     <>
       <nav className="sticky top-0 z-40 w-full border-b border-separator bg-accent text-accent-foreground">
@@ -21,6 +27,9 @@ export function AppShell({children}: {children: React.ReactNode}) {
 
           <div className="flex-1" />
 
+          <span className="hidden text-sm text-accent-foreground/80 sm:block">
+            {usuarioNombre}
+          </span>
           <Dropdown>
             <Button
               variant="ghost"
@@ -31,23 +40,28 @@ export function AppShell({children}: {children: React.ReactNode}) {
               <Person className="size-5" />
             </Button>
             <Dropdown.Popover>
-              <Dropdown.Menu>
-                <Dropdown.Item id="entrar" textValue="Iniciar sesión" isDisabled>
+              <Dropdown.Menu
+                onAction={(key) => {
+                  if (key === "salir") void cerrarSesion();
+                }}
+              >
+                <Dropdown.Item id="cuenta" textValue="Cuenta" isDisabled>
                   <div className="flex h-8 items-start justify-center pt-px">
-                    <ArrowRightToSquare className="size-4 shrink-0 text-muted" />
+                    <Person className="size-4 shrink-0 text-muted" />
                   </div>
                   <div className="flex flex-col">
-                    <Label>Iniciar sesión</Label>
-                    <Description>Disponible cuando activemos cuentas</Description>
+                    <Label>{usuarioNombre}</Label>
+                    <Description>{emprendimiento}</Description>
                   </div>
                 </Dropdown.Item>
-                <Dropdown.Item id="salir" textValue="Cerrar sesión" variant="danger" isDisabled>
+                <Separator />
+                <Dropdown.Item id="salir" textValue="Cerrar sesión" variant="danger">
                   <div className="flex h-8 items-start justify-center pt-px">
                     <ArrowRightFromSquare className="size-4 shrink-0 text-danger" />
                   </div>
                   <div className="flex flex-col">
                     <Label>Cerrar sesión</Label>
-                    <Description>Disponible cuando activemos cuentas</Description>
+                    <Description>Salir de tu cuenta</Description>
                   </div>
                 </Dropdown.Item>
               </Dropdown.Menu>

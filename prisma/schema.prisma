@@ -49,12 +49,26 @@ model Usuario {
   idAuth String @map("id_auth") @db.Uuid
   nombre String
   correo String
+  passwordHash String? @map("password_hash")
   idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
   eventos SesionVenta[]
+  sesiones Sesion[]
 
   @@map("usuario")
+}
+
+model Sesion {
+  idSesion  String   @id @default(uuid()) @map("id_sesion") @db.Uuid
+  token     String   @unique
+  expiraEn  DateTime @map("expira_en")
+  creadoEn  DateTime @default(now()) @map("creado_en")
+  idUsuario String   @map("id_usuario") @db.Uuid
+
+  usuario Usuario @relation(fields: [idUsuario], references: [idUsuario], onDelete: Cascade)
+
+  @@map("sesion")
 }
 
 model EstadoCliente {

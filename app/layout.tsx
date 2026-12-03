@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { AppShell } from "@/components/layout/AppShell";
+import { getUsuarioActual } from "@/lib/auth";
 import { getEmprendimientoCached } from "@/lib/emprendimiento";
 import "./globals.css";
 
@@ -14,13 +14,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "SalesApp",
   description: "Mini ERP para pequeños empresarios",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const emprendimiento = await getEmprendimientoCached();
+  const usuario = await getUsuarioActual();
+  const emprendimiento = usuario
+    ? await getEmprendimientoCached(usuario.idEmprendimiento)
+    : null;
 
   return (
     <html
@@ -34,7 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       }
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );
