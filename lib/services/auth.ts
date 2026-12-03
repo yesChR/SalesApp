@@ -2,9 +2,17 @@
 
 import {randomUUID} from "node:crypto";
 
+import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 
-import {cerrarSesionActual, crearSesion, hashPassword, verifyPassword} from "@/lib/auth";
+import {
+  cerrarSesionActual,
+  crearSesion,
+  getUsuarioActual,
+  hashPassword,
+  SESSION_COOKIE,
+  verifyPassword,
+} from "@/lib/auth";
 import {enviarCorreo} from "@/lib/correo";
 import {prisma} from "@/lib/prisma";
 
@@ -191,6 +199,40 @@ export async function restablecerPassword(_prev: FormState, formData: FormData):
     prisma.sesion.deleteMany({where: {idUsuario: usuario.idUsuario}}),
   ]);
   redirect("/login?recuperada=1");
+}
+
+export async function cambiarPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const actual = str(formData, "actual");
+  const password = str(formData, "password");
+  const confirmar = str(formData, "confirmar");
+
+  if (!actual || !password || !confirmar) {
+    return {error: "Todos los campos son obligatorios"};
+  }
+  if (password.length < 6) {
+    return {error: "La contraseña debe tener al menos 6 caracteres"};
+  }
+  if (password !== confirmar) {
+    return {error: "Las contraseñas no coinciden"};
+  }
+
+  const usuario = await getUsuarioActual();
+  if (!usuario) redirect("/login");
+  if (!usuario.passwordHash || !verifyPassword(actual, usuario.passwordHash)) {
+    return {error: "La contraseña actual es incorrecta"};
+  }
+
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  await prisma.$transaction([
+    prisma.usuario.update({
+      where: {idUsuario: usuario.idUsuario},
+      data: {passwordHash: hashPassword(password)},
+    }),
+    prisma.sesion.deleteMany({
+      where: {idUsuario: usuario.idUsuario, token: {not: token}},
+    }),
+  ]);
+  return {ok: true};
 }
 
 export async function cerrarSesion() {

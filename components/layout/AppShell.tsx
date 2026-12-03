@@ -1,9 +1,13 @@
 "use client";
 
+import {useState} from "react";
+
 import {Button, Description, Dropdown, Label, Separator} from "@heroui/react";
-import {ArrowRightFromSquare, Person} from "@gravity-ui/icons";
+import {ArrowRightFromSquare, Key, Person} from "@gravity-ui/icons";
 
 import {cerrarSesion} from "@/lib/services/auth";
+
+import {CambiarPasswordModal} from "./CambiarPasswordModal";
 
 import {Navigation} from "./Navigation";
 import {NavList} from "./NavList";
@@ -17,6 +21,8 @@ export function AppShell({
   usuarioNombre: string;
   emprendimiento: string;
 }) {
+  const [pwOpen, setPwOpen] = useState(false);
+
   return (
     <>
       <nav className="sticky top-0 z-40 w-full border-b border-separator bg-accent text-accent-foreground">
@@ -43,9 +49,10 @@ export function AppShell({
               <Dropdown.Menu
                 onAction={(key) => {
                   if (key === "salir") void cerrarSesion();
+                  else if (key === "cuenta") setPwOpen(true);
                 }}
               >
-                <Dropdown.Item id="cuenta" textValue="Cuenta" isDisabled>
+                <Dropdown.Item id="perfil" textValue="Cuenta" isDisabled>
                   <div className="flex h-8 items-start justify-center pt-px">
                     <Person className="size-4 shrink-0 text-muted" />
                   </div>
@@ -55,6 +62,15 @@ export function AppShell({
                   </div>
                 </Dropdown.Item>
                 <Separator />
+                <Dropdown.Item id="cuenta" textValue="Cambiar contraseña">
+                  <div className="flex h-8 items-start justify-center pt-px">
+                    <Key className="size-4 shrink-0 text-muted" />
+                  </div>
+                  <div className="flex flex-col">
+                    <Label>Cambiar contraseña</Label>
+                    <Description>Actualizá tu clave de acceso</Description>
+                  </div>
+                </Dropdown.Item>
                 <Dropdown.Item id="salir" textValue="Cerrar sesión" variant="danger">
                   <div className="flex h-8 items-start justify-center pt-px">
                     <ArrowRightFromSquare className="size-4 shrink-0 text-danger" />
@@ -77,6 +93,8 @@ export function AppShell({
 
         <main className="flex-1 min-w-0">{children}</main>
       </div>
+
+      <CambiarPasswordModal isOpen={pwOpen} onOpenChange={setPwOpen} />
     </>
   );
 }
