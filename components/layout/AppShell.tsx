@@ -1,11 +1,16 @@
 "use client";
 
-import { Button } from "@heroui/react";
-import { Person } from "@gravity-ui/icons";
-import { Navigation } from "./Navigation";
-import { NavList } from "./NavList";
+import {Button, Description, Dropdown, Label} from "@heroui/react";
+import {
+  ArrowRightFromSquare,
+  ArrowRightToSquare,
+  Person,
+} from "@gravity-ui/icons";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+import {Navigation} from "./Navigation";
+import {NavList} from "./NavList";
+
+export function AppShell({children}: {children: React.ReactNode}) {
   return (
     <>
       <nav className="sticky top-0 z-40 w-full border-b border-separator bg-accent text-accent-foreground">
@@ -16,9 +21,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex-1" />
 
-          <Button variant="ghost" isIconOnly aria-label="cuenta" className="text-accent-foreground">
-            <Person className="size-5" />
-          </Button>
+          <Dropdown>
+            <Button
+              variant="ghost"
+              isIconOnly
+              aria-label="cuenta"
+              className="text-accent-foreground"
+            >
+              <Person className="size-5" />
+            </Button>
+            <Dropdown.Popover>
+              <Dropdown.Menu>
+                <Dropdown.Item id="entrar" textValue="Iniciar sesión" isDisabled>
+                  <div className="flex h-8 items-start justify-center pt-px">
+                    <ArrowRightToSquare className="size-4 shrink-0 text-muted" />
+                  </div>
+                  <div className="flex flex-col">
+                    <Label>Iniciar sesión</Label>
+                    <Description>Disponible cuando activemos cuentas</Description>
+                  </div>
+                </Dropdown.Item>
+                <Dropdown.Item id="salir" textValue="Cerrar sesión" variant="danger" isDisabled>
+                  <div className="flex h-8 items-start justify-center pt-px">
+                    <ArrowRightFromSquare className="size-4 shrink-0 text-danger" />
+                  </div>
+                  <div className="flex flex-col">
+                    <Label>Cerrar sesión</Label>
+                    <Description>Disponible cuando activemos cuentas</Description>
+                  </div>
+                </Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown.Popover>
+          </Dropdown>
         </header>
       </nav>
 
