@@ -59,6 +59,17 @@ model Usuario {
   @@map("usuario")
 }
 
+model CodigoRecuperacion {
+  idCodigo String   @id @default(uuid()) @map("id_codigo") @db.Uuid
+  correo   String
+  codigo   String
+  expiraEn DateTime @map("expira_en")
+  usado    Boolean  @default(false)
+  creadoEn DateTime @default(now()) @map("creado_en")
+
+  @@map("codigo_recuperacion")
+}
+
 model Sesion {
   idSesion  String   @id @default(uuid()) @map("id_sesion") @db.Uuid
   token     String   @unique

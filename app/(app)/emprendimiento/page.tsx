@@ -7,13 +7,7 @@ import {EmprendimientoView} from "./EmprendimientoView";
 async function EmprendimientoDetalle() {
   const emprendimiento = await getEmprendimientoActual();
 
-  return (
-    <EmprendimientoView
-      idEmprendimiento={emprendimiento.idEmprendimiento}
-      nombre={emprendimiento.nombre}
-      colorMarca={emprendimiento.colorMarca}
-    />
-  );
+  return <EmprendimientoView nombre={emprendimiento.nombre} />;
 }
 
 export default function EmprendimientoPage() {

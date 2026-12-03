@@ -4,6 +4,7 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --accent: #2f4ad4;
 }
 
 @theme inline {
