@@ -264,7 +264,7 @@ export function InicioView({
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6">
       {/* BANNER */}
-      <div className="bg-brand-gradient relative overflow-hidden rounded-[28px] px-6 py-5 text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-[28px] bg-accent px-6 py-5 text-white shadow-lg">
         <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-6 size-48 rounded-full bg-white/10 blur-2xl" />
         <div className="relative flex items-center justify-between gap-4">
