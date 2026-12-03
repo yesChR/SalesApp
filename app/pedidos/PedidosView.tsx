@@ -1,6 +1,9 @@
 "use client";
 
-import {Card} from "@heroui/react";
+import {useMemo, useState} from "react";
+
+import {Button, Card, ListBox, Select} from "@heroui/react";
+import {FunnelXmark} from "@gravity-ui/icons";
 
 import type {
   ClienteModel,
@@ -27,14 +30,20 @@ const columns: DataTableColumn<PedidoLista>[] = [
     render: (p) => `${p.cliente.nombre} ${p.cliente.apellido ?? ""}`.trim(),
   },
   {
-    id: "residencia",
-    name: "Residencia",
-    render: (p) => p.cliente.residencia?.nombre ?? "—",
-  },
-  {
-    id: "lugar",
-    name: "Lugar de entrega",
-    render: (p) => p.lugarEntrega ?? "—",
+    id: "entrega",
+    name: "Entrega",
+    render: (p) => {
+      const residencia = p.cliente.residencia?.nombre;
+      if (!p.lugarEntrega && !residencia) return "—";
+      return (
+        <div className="flex flex-col">
+          <span>{p.lugarEntrega ?? residencia}</span>
+          {p.lugarEntrega && residencia && (
+            <span className="text-xs text-muted">{residencia}</span>
+          )}
+        </div>
+      );
+    },
   },
   {
     id: "productos",
@@ -92,6 +101,62 @@ const columns: DataTableColumn<PedidoLista>[] = [
   },
 ];
 
+function estadoPagoDe(p: PedidoLista): "debiendo" | "abonando" | "cancelado" {
+  const pagado = p.abonos.reduce((acc, a) => acc + a.monto, 0);
+  const saldo = totalPedido(p) - pagado;
+  return saldo <= 0 ? "cancelado" : pagado > 0 ? "abonando" : "debiendo";
+}
+
+const ESTADOS_FILTRO = [
+  {id: "debiendo", nombre: "Debiendo"},
+  {id: "abonando", nombre: "Abonando"},
+  {id: "cancelado", nombre: "Cancelado"},
+];
+
+function FiltroSelect({
+  ariaLabel,
+  placeholder,
+  items,
+  value,
+  onChange,
+}: {
+  ariaLabel: string;
+  placeholder: string;
+  items: {id: string; nombre: string}[];
+  value: string | null;
+  onChange: (v: string | null) => void;
+}) {
+  return (
+    <Select
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      selectedKey={value}
+      onSelectionChange={(key) =>
+        onChange(key == null || key === "todos" ? null : String(key))
+      }
+    >
+      <Select.Trigger
+        className={`w-full min-w-0 overflow-hidden ${value ? "bg-accent-soft text-accent" : ""}`}
+      >
+        <Select.Value className="truncate" />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          <ListBox.Item id="todos" textValue={placeholder}>
+            {placeholder}
+          </ListBox.Item>
+          {items.map((i) => (
+            <ListBox.Item key={i.id} id={i.id} textValue={i.nombre}>
+              {i.nombre}
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  );
+}
+
 export function PedidosView({
   idEmprendimiento,
   pedidos,
@@ -107,6 +172,35 @@ export function PedidosView({
   metodosPago: MetodoPagoModel[];
   tiposVenta: TipoVentaModel[];
 }) {
+  const [fSesion, setFSesion] = useState<string | null>(null);
+  const [fCliente, setFCliente] = useState<string | null>(null);
+  const [fEntrega, setFEntrega] = useState<string | null>(null);
+  const [fEstado, setFEstado] = useState<string | null>(null);
+
+  const residencias = useMemo(
+    () =>
+      [...new Set(
+        pedidos
+          .map((p) => p.cliente.residencia?.nombre)
+          .filter((r): r is string => !!r),
+      )].sort(),
+    [pedidos],
+  );
+
+  const hayFiltro = !!(fSesion || fCliente || fEntrega || fEstado);
+
+  const pedidosFiltrados = useMemo(
+    () =>
+      pedidos.filter((p) => {
+        if (fSesion && p.idEvento !== fSesion) return false;
+        if (fCliente && p.idCliente !== fCliente) return false;
+        if (fEntrega && p.cliente.residencia?.nombre !== fEntrega) return false;
+        if (fEstado && estadoPagoDe(p) !== fEstado) return false;
+        return true;
+      }),
+    [pedidos, fSesion, fCliente, fEntrega, fEstado],
+  );
+
   return (
     <div className="p-4 md:p-6">
       <div className="mb-4">
@@ -134,7 +228,11 @@ export function PedidosView({
           <Card.Content>
             <DataTable
               title="Lista"
-              description={`${pedidos.length} registrados`}
+              description={
+                hayFiltro
+                  ? `${pedidosFiltrados.length} de ${pedidos.length} registrados`
+                  : `${pedidos.length} registrados`
+              }
               columns={[
                 ...columns,
                 {
@@ -153,7 +251,66 @@ export function PedidosView({
                   ),
                 },
               ]}
-              rows={pedidos}
+              toolbarExtras={
+                <div className="flex items-center gap-1.5">
+                  <div className="w-28 sm:w-36">
+                    <FiltroSelect
+                      ariaLabel="Filtrar por sesión de venta"
+                      placeholder="Sesión"
+                      items={eventos.map((e) => ({id: e.idEvento, nombre: e.nombre}))}
+                      value={fSesion}
+                      onChange={setFSesion}
+                    />
+                  </div>
+                  <div className="w-28 sm:w-36">
+                    <FiltroSelect
+                      ariaLabel="Filtrar por cliente"
+                      placeholder="Cliente"
+                      items={clientes.map((c) => ({
+                        id: c.idCliente,
+                        nombre: `${c.nombre} ${c.apellido ?? ""}`.trim(),
+                      }))}
+                      value={fCliente}
+                      onChange={setFCliente}
+                    />
+                  </div>
+                  <div className="w-24 sm:w-32">
+                    <FiltroSelect
+                      ariaLabel="Filtrar por entrega"
+                      placeholder="Entrega"
+                      items={residencias.map((r) => ({id: r, nombre: r}))}
+                      value={fEntrega}
+                      onChange={setFEntrega}
+                    />
+                  </div>
+                  <div className="w-24 sm:w-32">
+                    <FiltroSelect
+                      ariaLabel="Filtrar por estado"
+                      placeholder="Estado"
+                      items={ESTADOS_FILTRO}
+                      value={fEstado}
+                      onChange={setFEstado}
+                    />
+                  </div>
+                  {hayFiltro && (
+                    <Button
+                      variant="tertiary"
+                      isIconOnly
+                      size="sm"
+                      aria-label="Limpiar filtros"
+                      onPress={() => {
+                        setFSesion(null);
+                        setFCliente(null);
+                        setFEntrega(null);
+                        setFEstado(null);
+                      }}
+                    >
+                      <FunnelXmark className="size-4" />
+                    </Button>
+                  )}
+                </div>
+              }
+              rows={pedidosFiltrados}
               getRowKey={(p) => p.idPedido}
               emptyMessage="No hay pedidos. Crea el primero arriba."
               searchText={(p) => [
