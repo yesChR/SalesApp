@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import {useEffect, useState} from "react";
 
-import {Card} from "@heroui/react";
+import {Card, ListBox, Select} from "@heroui/react";
 import {
   Box,
   Clock,
@@ -30,6 +30,8 @@ export type RepartoItem = {
 };
 
 export type MesDato = {etiqueta: string; ventas: number; cobros: number};
+export type EstadoPedidoStat = {etiqueta: string; cantidad: number; monto: number};
+export type BarraH = {nombre: string; valor: number};
 export type ClienteTop = {nombre: string; cantidad: number; total: number};
 
 export type Stats = {
@@ -226,6 +228,368 @@ function Donut({
   );
 }
 
+function BarrasH({datos, colores}: {datos: BarraH[]; colores?: string[]}) {
+  const max = Math.max(...datos.map((d) => d.valor), 1);
+  return (
+    <div className="flex flex-col gap-3">
+      {datos.map((d, i) => (
+        <div key={d.nombre} className="flex flex-col gap-1">
+          <div className="flex items-baseline justify-between gap-2 text-xs">
+            <span className="flex min-w-0 items-center gap-1.5 font-medium">
+              <span
+                className="size-1.5 shrink-0 rounded-full"
+                style={{backgroundColor: colores?.[i % colores.length] ?? "var(--accent)"}}
+              />
+              <span className="truncate">{d.nombre}</span>
+            </span>
+            <span className="shrink-0 text-muted">{fmtCRC(d.valor)}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-default/70">
+            <div
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${(d.valor / max) * 100}%`,
+                background: `linear-gradient(90deg, ${colores?.[i % colores.length] ?? "var(--accent)"}, color-mix(in oklab, ${colores?.[i % colores.length] ?? "var(--accent)"} 55%, transparent))`,
+              }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Anillo({
+  porcentaje,
+  centro,
+  detalle,
+  color = "var(--accent)",
+}: {
+  porcentaje: number;
+  centro: string;
+  detalle: string;
+  color?: string;
+}) {
+  const r = 40;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div className="relative">
+        <svg viewBox="0 0 100 100" className="size-36 -rotate-90">
+          <circle
+            cx="50" cy="50" r={r} fill="none"
+            stroke="var(--separator)" strokeWidth="12"
+          />
+          <circle
+            cx="50" cy="50" r={r} fill="none"
+            stroke={color} strokeWidth="12" strokeLinecap="round"
+            strokeDasharray={`${(porcentaje / 100) * c} ${c}`}
+            className="transition-all"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-bold">{centro}</span>
+        </div>
+      </div>
+      <p className="text-center text-xs text-muted">{detalle}</p>
+    </div>
+  );
+}
+
+function DonutSvg({
+  segmentos,
+  centro,
+  sub,
+}: {
+  segmentos: {valor: number; color: string}[];
+  centro: string;
+  sub: string;
+}) {
+  const total = segmentos.reduce((a, s) => a + s.valor, 0) || 1;
+  const r = 40;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div className="relative mx-auto w-fit">
+      <svg viewBox="0 0 100 100" className="size-32 -rotate-90">
+        {segmentos.map((s, i) => {
+          const f = s.valor / total;
+          const el = (
+            <circle
+              key={i}
+              cx="50" cy="50" r={r} fill="none"
+              stroke={s.color} strokeWidth="15"
+              strokeDasharray={`${f * c} ${c}`}
+              strokeDashoffset={-offset}
+            />
+          );
+          offset += f * c;
+          return el;
+        })}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-sm font-bold">{centro}</span>
+        <span className="text-[9px] uppercase tracking-wide text-muted">{sub}</span>
+      </div>
+    </div>
+  );
+}
+
+function MiniArea({datos}: {datos: {etiqueta: string; valor: number}[]}) {
+  const w = 400;
+  const h = 80;
+  const max = Math.max(...datos.map((d) => d.valor), 1);
+  const puntos = datos.map((d, i) => {
+    const x = (i / (datos.length - 1)) * w;
+    const y = h - 8 - (d.valor / max) * (h - 16);
+    return {x, y, d};
+  });
+  const linea = puntos.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
+  const area = `${linea} L${w},${h} L0,${h} Z`;
+  const total = datos.reduce((a, d) => a + d.valor, 0);
+  return (
+    <div>
+      <p className="mb-1 text-right text-xs font-semibold">{fmtCRC(total)}</p>
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{height: 70}} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="miniarea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill="url(#miniarea)" />
+        <path d={linea} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
+        {puntos.map((p) => (
+          <circle key={p.d.etiqueta} cx={p.x} cy={p.y} r="6" fill="transparent">
+            <title>{`${p.d.etiqueta}: ${fmtCRC(p.d.valor)}`}</title>
+          </circle>
+        ))}
+      </svg>
+      <div className="flex justify-between text-[9px] text-muted">
+        <span>{datos[0]?.etiqueta}</span>
+        <span>{datos[datos.length - 1]?.etiqueta}</span>
+      </div>
+    </div>
+  );
+}
+
+export type ProductoCalc = {id: string; nombre: string; precio: number};
+
+function CajaRapida({productos}: {productos: ProductoCalc[]}) {
+  const [lineas, setLineas] = useState<
+    {id: string; nombre: string; precio: number; cantidad: number; subtotal: number}[]
+  >([]);
+  const [cantStr, setCantStr] = useState("");
+  const [pagaStr, setPagaStr] = useState("");
+  const [modo, setModo] = useState<"cant" | "paga">("cant");
+  const [prodSel, setProdSel] = useState<string | null>(null);
+
+  const total = lineas.reduce((a, l) => a + l.subtotal, 0);
+  const pagaCon = Number(pagaStr || 0);
+  const vuelto = pagaCon > 0 ? pagaCon - total : null;
+  const cant = Math.max(parseInt(cantStr) || 1, 1);
+  const prod = productos.find((p) => p.id === prodSel) ?? null;
+
+  const actual = modo === "cant" ? cantStr : pagaStr;
+  const setActual = modo === "cant" ? setCantStr : setPagaStr;
+
+  const tecla = (t: string) => {
+    if (t === "C") return setActual("");
+    if (t === "⌫") return setActual(actual.slice(0, -1));
+    if (actual.length >= 9 || (t === "0" && actual === "")) return;
+    setActual(actual + t);
+  };
+
+  const agregar = () => {
+    if (!prod) return;
+    setLineas((ls) =>
+      ls.some((l) => l.id === prod.id)
+        ? ls.map((l) =>
+            l.id === prod.id
+              ? {...l, cantidad: l.cantidad + cant, subtotal: (l.cantidad + cant) * l.precio}
+              : l,
+          )
+        : [...ls, {id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: cant, subtotal: cant * prod.precio}],
+    );
+    setCantStr("");
+  };
+
+  const quitar = (id: string) => setLineas((ls) => ls.filter((l) => l.id !== id));
+  const reiniciar = () => {
+    setLineas([]);
+    setCantStr("");
+    setPagaStr("");
+    setModo("cant");
+    setProdSel(null);
+  };
+
+  return (
+    <div className="w-full overflow-hidden rounded-3xl border border-separator bg-default/40 p-4">
+      {/* PANTALLA */}
+      <div className="rounded-2xl border border-separator bg-surface px-4 py-3 font-mono">
+        <div className="flex min-h-8 flex-col justify-end gap-0.5 text-[11px] text-muted">
+          {lineas.slice(-2).map((l) => (
+            <div key={l.id} className="flex justify-between">
+              <span className="truncate">
+                {l.nombre} ×{l.cantidad}
+              </span>
+              <span>{fmtCRC(l.subtotal)}</span>
+            </div>
+          ))}
+          {lineas.length === 0 && (
+            <span className="text-muted/60">— ticket vacío —</span>
+          )}
+        </div>
+        <div className="mt-1.5 flex items-end justify-between border-t border-separator pt-1.5">
+          <span className="pb-1 text-[10px] font-medium uppercase tracking-[0.2em] text-muted">
+            Total
+          </span>
+          <p className="text-[34px] font-semibold leading-none tracking-tight">
+            {fmtCRC(total)}
+          </p>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-accent/25 bg-accent-soft/50 px-3 py-2">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-accent">
+              {modo === "cant" ? "Cantidad" : "Paga con"}
+            </p>
+            <p className="mt-0.5 text-xl font-semibold leading-none">
+              {modo === "paga" ? fmtCRC(Number(actual || 0)) : actual || "1"}
+              <span className="ml-0.5 animate-pulse text-accent">▌</span>
+            </p>
+          </div>
+          <div className="flex flex-col justify-center rounded-xl border border-separator bg-default/60 px-3 py-2 text-right">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-muted">
+              Vuelto
+            </p>
+            {vuelto === null ? (
+              <p className="mt-0.5 text-xl font-semibold leading-none text-muted">—</p>
+            ) : vuelto >= 0 ? (
+              <p className="mt-0.5 text-xl font-semibold leading-none text-accent">
+                {fmtCRC(vuelto)}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-base font-semibold leading-none text-danger">
+                Faltan {fmtCRC(-vuelto)}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4">
+        {/* PRODUCTO + TICKET */}
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <Select
+            aria-label="Producto"
+            placeholder="Elegí un producto…"
+            selectedKey={prodSel}
+            onSelectionChange={(k) => setProdSel(k == null ? null : String(k))}
+          >
+            <Select.Trigger className="w-full min-w-0 overflow-hidden">
+              <Select.Value className="truncate" />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {productos.map((p) => (
+                  <ListBox.Item key={p.id} id={p.id} textValue={p.nombre}>
+                    {p.nombre} — {fmtCRC(p.precio)}
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+          <p className="min-h-4 text-[11px] text-muted">
+            {prod
+              ? `${cant} × ${prod.nombre} = ${fmtCRC(cant * prod.precio)} — tocá ＋ Agregar`
+              : "Elegí el producto, tecleá la cantidad y tocá ＋ Agregar"}
+          </p>
+          <div className="flex max-h-44 flex-col gap-1.5 overflow-y-auto pr-1">
+            {lineas.map((l) => (
+              <div
+                key={l.id}
+                className="flex items-center justify-between rounded-xl border border-separator bg-surface px-3 py-2 text-xs"
+              >
+                <span className="truncate">{l.nombre} ×{l.cantidad}</span>
+                <span className="flex shrink-0 items-center gap-2.5">
+                  <span className="font-mono text-muted">{fmtCRC(l.subtotal)}</span>
+                  <button
+                    onClick={() => quitar(l.id)}
+                    className="text-muted transition-colors hover:text-danger"
+                    aria-label={`Quitar ${l.nombre}`}
+                  >
+                    ✕
+                  </button>
+                </span>
+              </div>
+            ))}
+            {lineas.length === 0 && (
+              <p className="rounded-xl border border-dashed border-separator py-4 text-center text-[11px] text-muted">
+                Acá aparece el ticket
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* TECLADO */}
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              onClick={() => setModo("cant")}
+              className={`h-9 rounded-lg text-[11px] font-semibold transition-colors ${
+                modo === "cant"
+                  ? "bg-accent text-white"
+                  : "bg-surface text-muted ring-1 ring-separator hover:bg-accent-soft hover:text-accent"
+              }`}
+            >
+              × Cant
+            </button>
+            <button
+              onClick={() => setModo("paga")}
+              className={`h-9 rounded-lg text-[11px] font-semibold transition-colors ${
+                modo === "paga"
+                  ? "bg-accent text-white"
+                  : "bg-surface text-muted ring-1 ring-separator hover:bg-accent-soft hover:text-accent"
+              }`}
+            >
+              ₡ Paga
+            </button>
+            <button
+              onClick={reiniciar}
+              className="h-9 rounded-lg bg-danger-soft text-[11px] font-semibold text-danger transition-colors hover:opacity-80"
+            >
+              AC
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "00", "⌫"].map((t) => (
+              <button
+                key={t}
+                onClick={() => tecla(t)}
+                className={`h-11 rounded-lg text-base font-medium transition-all active:scale-95 ${
+                  t === "⌫"
+                    ? "bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 hover:bg-amber-500/20"
+                    : "bg-surface ring-1 ring-separator hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={agregar}
+            disabled={!prod}
+            className="h-11 rounded-lg bg-accent text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-95 disabled:opacity-30"
+          >
+            ＋ Agregar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function saludoPorHora(): string {
   const h = new Date().getHours();
   if (h < 12) return "Buenos días";
@@ -240,6 +604,12 @@ export function InicioView({
   meses,
   topProductos,
   topClientes,
+  productosCalc,
+  estadosPedidos,
+  ventasMetodo,
+  entregas,
+  ventasSesion,
+  cobrosDias,
   nombreEmprendimiento,
 }: {
   stats: Stats;
@@ -248,6 +618,12 @@ export function InicioView({
   meses: MesDato[];
   topProductos: ClienteTop[];
   topClientes: ClienteTop[];
+  productosCalc: ProductoCalc[];
+  estadosPedidos: EstadoPedidoStat[];
+  ventasMetodo: BarraH[];
+  entregas: {entregados: number; total: number};
+  ventasSesion: BarraH[];
+  cobrosDias: {etiqueta: string; valor: number}[];
   nombreEmprendimiento: string;
 }) {
   const [saludo, setSaludo] = useState("");
@@ -379,25 +755,190 @@ export function InicioView({
         </Card>
       </div>
 
-      {/* CLIENTES + REPARTO */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* MINI GRÁFICOS */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <Card.Header className="pb-0">
             <Card.Title className="text-sm font-semibold">
-              Top clientes <span className="font-normal text-muted">por compras</span>
+              Ventas por método <span className="font-normal text-muted">de pago</span>
             </Card.Title>
           </Card.Header>
-          <Card.Content className="flex items-center">
-            {topClientes.length > 0 ? (
-              <Donut datos={topClientes} centro="comprado" />
+          <Card.Content className="pt-4">
+            {ventasMetodo.length > 0 ? (
+              <BarrasH datos={ventasMetodo} colores={PALETA} />
             ) : (
-              <p className="w-full py-12 text-center text-sm text-muted">
-                Sin clientes con compras
-              </p>
+              <p className="py-8 text-center text-sm text-muted">Sin ventas</p>
             )}
           </Card.Content>
         </Card>
+        <Card>
+          <Card.Header className="pb-0">
+            <Card.Title className="text-sm font-semibold">
+              Entregas <span className="font-normal text-muted">pedidos despachados</span>
+            </Card.Title>
+          </Card.Header>
+          <Card.Content className="flex items-center justify-center pt-4">
+            {entregas.total > 0 ? (
+              <Anillo
+                porcentaje={(entregas.entregados / entregas.total) * 100}
+                centro={`${Math.round((entregas.entregados / entregas.total) * 100)}%`}
+                detalle={`${entregas.entregados} de ${entregas.total} pedidos entregados`}
+              />
+            ) : (
+              <p className="py-8 text-center text-sm text-muted">Sin pedidos</p>
+            )}
+          </Card.Content>
+        </Card>
+        <Card className="sm:col-span-2 lg:col-span-1">
+          <Card.Header className="pb-0">
+            <Card.Title className="text-sm font-semibold">
+              Ventas por sesión <span className="font-normal text-muted">en colones</span>
+            </Card.Title>
+          </Card.Header>
+          <Card.Content className="pt-4">
+            {ventasSesion.length > 0 ? (
+              <BarrasH datos={ventasSesion} />
+            ) : (
+              <p className="py-8 text-center text-sm text-muted">Sin sesiones con ventas</p>
+            )}
+          </Card.Content>
+        </Card>
+      </div>
+
+      {/* CAJA RÁPIDA + CLIENTES Y COBRANZA */}
+      <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
+          <Card.Header className="pb-2">
+            <Card.Title className="text-sm font-semibold">
+              Caja rápida{" "}
+              <span className="font-normal text-muted">
+                cuentas al vuelo, sin crear pedido
+              </span>
+            </Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <CajaRapida productos={productosCalc} />
+          </Card.Content>
+        </Card>
+        <Card className="lg:col-span-3">
+          <Card.Header className="pb-0">
+            <Card.Title className="text-sm font-semibold">
+              Clientes y cobranza
+            </Card.Title>
+          </Card.Header>
+          <Card.Content className="flex h-full flex-col justify-between gap-6 pt-4">
+            <div className="flex flex-col gap-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Top clientes · por compras
+              </p>
+              {topClientes.length > 0 ? (
+                <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+                <div className="flex flex-col gap-4">
+                  {topClientes.map((c, i) => {
+                    const maxC = Math.max(...topClientes.map((x) => x.total), 1);
+                    const color = PALETA[i % PALETA.length];
+                    return (
+                      <div key={c.nombre} className="flex flex-col gap-1.5">
+                        <div className="flex items-baseline justify-between gap-2 text-sm">
+                          <span className="flex min-w-0 items-center gap-2 font-medium">
+                            <span
+                              className="size-2 shrink-0 rounded-full"
+                              style={{backgroundColor: color}}
+                            />
+                            <span className="truncate">{c.nombre}</span>
+                          </span>
+                          <span className="shrink-0 text-muted">
+                            {c.cantidad} items · <span className="font-semibold text-foreground">{fmtCRC(c.total)}</span>
+                          </span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-default/70">
+                          <div
+                            className="h-full rounded-full transition-all"
+                            style={{
+                              width: `${(c.total / maxC) * 100}%`,
+                              background: `linear-gradient(90deg, ${color}, color-mix(in oklab, ${color} 55%, transparent))`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <DonutSvg
+                  segmentos={topClientes.map((c, i) => ({
+                    valor: c.total,
+                    color: PALETA[i % PALETA.length],
+                  }))}
+                  centro={fmtCRC(topClientes.reduce((a, c) => a + c.total, 0))}
+                  sub="comprado"
+                />
+                </div>
+              ) : (
+                <p className="py-6 text-center text-sm text-muted">
+                  Sin clientes con compras
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col border-t border-separator pt-4">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Cobros · últimos 14 días
+              </p>
+              <MiniArea datos={cobrosDias} />
+            </div>
+            <div className="flex flex-col border-t border-separator pt-4">
+              <p className="mb-4 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Cobranza · estado de pedidos
+              </p>
+              <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+              <div className="flex flex-col gap-4">
+                {estadosPedidos.map((e, i) => {
+                  const totalN = estadosPedidos.reduce((a, x) => a + x.cantidad, 0) || 1;
+                  const color = ["#10b981", "#f59e0b", "#ef4444"][i];
+                  return (
+                    <div key={e.etiqueta} className="flex flex-col gap-1.5">
+                      <div className="flex items-baseline justify-between text-sm">
+                        <span className="flex items-center gap-2 font-medium">
+                          <span
+                            className="size-2 rounded-full"
+                            style={{backgroundColor: color}}
+                          />
+                          {e.etiqueta}
+                        </span>
+                        <span className="text-muted">
+                          {e.cantidad} pedido{e.cantidad !== 1 ? "s" : ""} · {fmtCRC(e.monto)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-default/70">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${(e.cantidad / totalN) * 100}%`,
+                            background: `linear-gradient(90deg, ${color}, color-mix(in oklab, ${color} 55%, transparent))`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <Anillo
+                porcentaje={
+                  stats.ventasTotales > 0
+                    ? (stats.cobrado / stats.ventasTotales) * 100
+                    : 0
+                }
+                centro={`${stats.ventasTotales > 0 ? Math.round((stats.cobrado / stats.ventasTotales) * 100) : 0}%`}
+                detalle={`${fmtCRC(stats.cobrado)} cobrado de ${fmtCRC(stats.ventasTotales)}`}
+                color="#10b981"
+              />
+              </div>
+            </div>
+          </Card.Content>
+        </Card>
+      </div>
+
+      {/* REPARTO */}
+      <Card>
         <Card.Header>
           <div className="flex items-center justify-between">
             <Card.Title className="text-base font-semibold">
@@ -459,8 +1000,7 @@ export function InicioView({
             </div>
           </Card.Content>
         )}
-        </Card>
-      </div>
+      </Card>
     </main>
   );
 }

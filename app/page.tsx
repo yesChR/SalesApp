@@ -1,5 +1,7 @@
 import {Suspense} from "react";
 
+import {connection} from "next/server";
+
 import {getClientes} from "@/lib/services/clientes";
 import {getEmprendimientoActual} from "@/lib/services/emprendimientos";
 import {getEventos} from "@/lib/services/eventos";
@@ -17,6 +19,7 @@ import {
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 async function MiDia() {
+  await connection();
   const emprendimiento = await getEmprendimientoActual();
   const idEmprendimiento = emprendimiento.idEmprendimiento;
   const [pedidos, eventos, clientes, productos] = await Promise.all([
@@ -125,6 +128,59 @@ async function MiDia() {
     });
   }
 
+  const estadosPedidos = ["Cancelados", "Abonando", "Debiendo"].map((etiqueta) => {
+    const grupo = pedidos.filter((p) => {
+      const t = totalDe(p);
+      const pag = pagadoDe(p);
+      return etiqueta === "Cancelados"
+        ? t > 0 && pag >= t
+        : etiqueta === "Abonando"
+          ? pag > 0 && pag < t
+          : pag === 0 || t === 0;
+    });
+    return {
+      etiqueta,
+      cantidad: grupo.length,
+      monto: grupo.reduce((acc, p) => acc + totalDe(p), 0),
+    };
+  });
+
+  const porMetodo = new Map<string, number>();
+  const porSesion = new Map<string, number>();
+  for (const p of pedidos) {
+    const total = totalDe(p);
+    const metodo = p.metodoPago?.nombre ?? "Sin método";
+    porMetodo.set(metodo, (porMetodo.get(metodo) ?? 0) + total);
+    const sesion = p.evento?.nombre ?? "Sin sesión";
+    porSesion.set(sesion, (porSesion.get(sesion) ?? 0) + total);
+  }
+  const ventasMetodo = [...porMetodo.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([nombre, valor]) => ({nombre, valor}));
+  const ventasSesion = [...porSesion.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([nombre, valor]) => ({nombre, valor}));
+  const entregas = {
+    entregados: pedidos.filter((p) => p.entregado).length,
+    total: pedidos.length,
+  };
+
+  const cobrosDias = Array.from({length: 14}, (_, i) => {
+    const d = new Date(hoy);
+    d.setDate(d.getDate() - (13 - i));
+    const valor = pedidos
+      .flatMap((p) => p.abonos)
+      .filter(
+        (a) =>
+          a.fecha.getFullYear() === d.getFullYear() &&
+          a.fecha.getMonth() === d.getMonth() &&
+          a.fecha.getDate() === d.getDate(),
+      )
+      .reduce((acc, a) => acc + Number(a.monto), 0);
+    return {etiqueta: `${d.getDate()}/${d.getMonth() + 1}`, valor};
+  });
+
   const reparto: RepartoItem[] = pedidos
     .filter((p) => !p.entregado)
     .sort((a, b) => {
@@ -152,6 +208,18 @@ async function MiDia() {
       meses={meses}
       topProductos={topProductos}
       topClientes={topClientes}
+      productosCalc={productos
+        .filter((p) => p.estado)
+        .map((p) => ({
+          id: p.idProducto,
+          nombre: p.nombre,
+          precio: Number(p.precio),
+        }))}
+      estadosPedidos={estadosPedidos}
+      ventasMetodo={ventasMetodo}
+      entregas={entregas}
+      ventasSesion={ventasSesion}
+      cobrosDias={cobrosDias}
       nombreEmprendimiento={emprendimiento.nombre}
     />
   );
