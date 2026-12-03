@@ -9,7 +9,7 @@ import {Button, Input, Label, TextField} from "@heroui/react";
 import {PasswordField} from "@/components/ui/PasswordField";
 import {iniciarSesion} from "@/lib/services/auth";
 
-export function LoginForm() {
+export function LoginForm({recuperada}: {recuperada?: boolean}) {
   const [state, formAction, pending] = useActionState(iniciarSesion, undefined);
 
   return (
@@ -19,6 +19,11 @@ export function LoginForm() {
         <p className="mt-1 text-sm text-muted">Entrá a tu cuenta</p>
       </div>
       <form action={formAction} className="flex flex-col gap-3">
+        {recuperada && (
+          <p className="rounded-field bg-success-soft px-3 py-2 text-center text-sm font-medium text-success">
+            Contraseña actualizada — iniciá sesión con la nueva
+          </p>
+        )}
         <TextField name="correo" isRequired>
           <Label>Correo</Label>
           <Input type="email" placeholder="tucorreo@ejemplo.com" autoComplete="email" />

@@ -190,7 +190,7 @@ export async function restablecerPassword(_prev: FormState, formData: FormData):
     }),
     prisma.sesion.deleteMany({where: {idUsuario: usuario.idUsuario}}),
   ]);
-  redirect("/login");
+  redirect("/login?recuperada=1");
 }
 
 export async function cerrarSesion() {
