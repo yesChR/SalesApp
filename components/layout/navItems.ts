@@ -1,6 +1,6 @@
 import type {ComponentType, SVGProps} from "react";
 
-import {BookOpen, Box, Calendar, Factory, House, Persons, Receipt} from "@gravity-ui/icons";
+import {BookOpen, Box, Calendar, House, Persons, Receipt} from "@gravity-ui/icons";
 
 export type NavItem = {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
@@ -28,8 +28,3 @@ export const catalogItems: {label: string; href: string}[] = [
   {label: "Residencias", href: "/residencias"},
 ];
 
-export const businessItem: NavItem = {
-  icon: Factory,
-  label: "Mi emprendimiento",
-  href: "/emprendimiento",
-};

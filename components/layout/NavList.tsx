@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 
 import {ChevronDown} from "@gravity-ui/icons";
 
-import {businessItem, catalogItems, catalogsGroup, navSections} from "./navItems";
+import {catalogItems, catalogsGroup, navSections} from "./navItems";
 
 const linkClass = (active: boolean) =>
   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors hover:bg-default ${
@@ -19,6 +19,16 @@ const isCatalogRoute = (path: string) =>
 export function NavList() {
   const pathname = usePathname();
   const [open, setOpen] = useState(isCatalogRoute(pathname));
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const abrirEnGrande = (e: MediaQueryList | MediaQueryListEvent) => {
+      if (e.matches) setOpen(true);
+    };
+    abrirEnGrande(mq);
+    mq.addEventListener("change", abrirEnGrande);
+    return () => mq.removeEventListener("change", abrirEnGrande);
+  }, []);
 
   return (
     <nav className="flex flex-col gap-1">
@@ -46,11 +56,6 @@ export function NavList() {
           ))}
         </div>
       )}
-
-      <Link href={businessItem.href} className={linkClass(pathname === businessItem.href)}>
-        <businessItem.icon className="size-5 text-muted" />
-        {businessItem.label}
-      </Link>
     </nav>
   );
 }
