@@ -2,7 +2,18 @@
 
 import {useActionState, useEffect, useRef, useState} from "react";
 
-import {Button, Input, Label, ListBox, Select, TextField} from "@heroui/react";
+import {
+  Button,
+  Calendar,
+  DateField,
+  DatePicker,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  TextField,
+} from "@heroui/react";
+import {getLocalTimeZone, today} from "@internationalized/date";
 
 import {crearGasto} from "@/lib/services/gastos";
 
@@ -20,11 +31,15 @@ export function GastoForm({
     undefined,
   );
   const [eventoSel, setEventoSel] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
-  const hoy = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
-    if (state?.ok) formRef.current?.reset();
+    if (state?.ok) {
+      formRef.current?.reset();
+      setEventoSel(null);
+      setFormKey((k) => k + 1);
+    }
   }, [state]);
 
   return (
@@ -81,10 +96,49 @@ export function GastoForm({
         <Label>Descripción (opcional)</Label>
         <Input placeholder="Ej. Compra de harina" />
       </TextField>
-      <TextField name="fecha" className="w-40" defaultValue={hoy}>
+      <DatePicker
+        key={formKey}
+        name="fecha"
+        className="w-44"
+        defaultValue={today(getLocalTimeZone())}
+      >
         <Label>Fecha</Label>
-        <Input type="date" />
-      </TextField>
+        <DateField.Group fullWidth>
+          <DateField.Input>
+            {(segment) => <DateField.Segment segment={segment} />}
+          </DateField.Input>
+          <DateField.Suffix>
+            <DatePicker.Trigger>
+              <DatePicker.TriggerIndicator />
+            </DatePicker.Trigger>
+          </DateField.Suffix>
+        </DateField.Group>
+        <DatePicker.Popover>
+          <Calendar aria-label="Fecha del gasto">
+            <Calendar.Header>
+              <Calendar.YearPickerTrigger>
+                <Calendar.YearPickerTriggerHeading />
+                <Calendar.YearPickerTriggerIndicator />
+              </Calendar.YearPickerTrigger>
+              <Calendar.NavButton slot="previous" />
+              <Calendar.NavButton slot="next" />
+            </Calendar.Header>
+            <Calendar.Grid>
+              <Calendar.GridHeader>
+                {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+              </Calendar.GridHeader>
+              <Calendar.GridBody>
+                {(date) => <Calendar.Cell date={date} />}
+              </Calendar.GridBody>
+            </Calendar.Grid>
+            <Calendar.YearPickerGrid>
+              <Calendar.YearPickerGridBody>
+                {({year}) => <Calendar.YearPickerCell year={year} />}
+              </Calendar.YearPickerGridBody>
+            </Calendar.YearPickerGrid>
+          </Calendar>
+        </DatePicker.Popover>
+      </DatePicker>
       <div className="flex flex-col gap-1">
         <Label>Factura (opcional)</Label>
         <input
