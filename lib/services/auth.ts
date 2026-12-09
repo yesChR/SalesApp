@@ -11,6 +11,7 @@ import {
   getUsuarioActual,
   hashPassword,
   SESSION_COOKIE,
+  validarPassword,
   verifyPassword,
 } from "@/lib/auth";
 import {enviarCorreo} from "@/lib/correo";
@@ -46,9 +47,8 @@ export async function registrar(_prev: FormState, formData: FormData): Promise<F
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
     return {error: "El correo no es válido"};
   }
-  if (password.length < 6) {
-    return {error: "La contraseña debe tener al menos 6 caracteres"};
-  }
+  const errorPassword = validarPassword(password);
+  if (errorPassword) return {error: errorPassword};
   const existe = await prisma.usuario.findFirst({where: {correo}});
   if (existe) return {error: "Ya existe una cuenta con ese correo"};
 
@@ -169,9 +169,8 @@ export async function restablecerPassword(_prev: FormState, formData: FormData):
   if (!correo || !codigo || !password || !confirmar) {
     return {error: "Todos los campos son obligatorios"};
   }
-  if (password.length < 6) {
-    return {error: "La contraseña debe tener al menos 6 caracteres"};
-  }
+  const errorPassword = validarPassword(password);
+  if (errorPassword) return {error: errorPassword};
   if (password !== confirmar) {
     return {error: "Las contraseñas no coinciden"};
   }
@@ -209,9 +208,8 @@ export async function cambiarPassword(_prev: FormState, formData: FormData): Pro
   if (!actual || !password || !confirmar) {
     return {error: "Todos los campos son obligatorios"};
   }
-  if (password.length < 6) {
-    return {error: "La contraseña debe tener al menos 6 caracteres"};
-  }
+  const errorPassword = validarPassword(password);
+  if (errorPassword) return {error: errorPassword};
   if (password !== confirmar) {
     return {error: "Las contraseñas no coinciden"};
   }

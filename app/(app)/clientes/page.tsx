@@ -10,7 +10,7 @@ async function ClientesLista() {
   const emprendimiento = await getEmprendimientoActual();
   const [clientes, residencias] = await Promise.all([
     getClientes(emprendimiento.idEmprendimiento),
-    getResidencias(),
+    getResidencias(emprendimiento.idEmprendimiento),
   ]);
 
   return (

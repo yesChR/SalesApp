@@ -22,6 +22,19 @@ export function verifyPassword(password: string, stored: string): boolean {
   return calculado.length === esperado.length && timingSafeEqual(calculado, esperado);
 }
 
+export function validarPassword(password: string): string | null {
+  if (password.length < 8) {
+    return "La contraseña debe tener al menos 8 caracteres";
+  }
+  if (!/[a-zA-Z]/.test(password)) {
+    return "La contraseña debe incluir al menos una letra";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "La contraseña debe incluir al menos un número";
+  }
+  return null;
+}
+
 export async function crearSesion(idUsuario: string) {
   const token = randomBytes(32).toString("hex");
   const expiraEn = new Date(Date.now() + SESSION_DIAS * 24 * 60 * 60 * 1000);

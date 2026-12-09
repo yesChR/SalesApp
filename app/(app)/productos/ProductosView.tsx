@@ -6,10 +6,16 @@ import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
 import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
 
-import {ProductoAcciones, type ProductoLista} from "./ProductoAcciones";
+import {fmtCRC} from "../eventos/ProductosSelector";
+
+import {
+  ProductoAcciones,
+  type InsumoOpcion,
+  type ProductoLista,
+} from "./ProductoAcciones";
 import {ProductoForm} from "./ProductoForm";
 
-const columns: DataTableColumn<ProductoLista>[] = [
+const columns = (insumos: InsumoOpcion[]): DataTableColumn<ProductoLista>[] => [
   {
     id: "imagen",
     name: "Imagen",
@@ -24,7 +30,33 @@ const columns: DataTableColumn<ProductoLista>[] = [
   {
     id: "precio",
     name: "Precio",
-    render: (p) => `₡${p.precio.toLocaleString("es-CR", {maximumFractionDigits: 2})}`,
+    align: "right",
+    render: (p) => fmtCRC(p.precio),
+  },
+  {
+    id: "costo",
+    name: "Costo",
+    align: "right",
+    render: (p) =>
+      p.costo !== null ? (
+        fmtCRC(p.costo)
+      ) : (
+        <span className="text-muted">—</span>
+      ),
+  },
+  {
+    id: "margen",
+    name: "Margen",
+    align: "right",
+    render: (p) => {
+      if (p.costo === null) return <span className="text-muted">—</span>;
+      const margen = p.precio - p.costo;
+      return (
+        <span className={margen >= 0 ? "text-success" : "text-danger"}>
+          {fmtCRC(margen)}
+        </span>
+      );
+    },
   },
   {
     id: "estado",
@@ -43,16 +75,18 @@ const columns: DataTableColumn<ProductoLista>[] = [
     id: "acciones",
     name: "Acciones",
     align: "center",
-    render: (p) => <ProductoAcciones producto={p} />,
+    render: (p) => <ProductoAcciones producto={p} insumos={insumos} />,
   },
 ];
 
 export function ProductosView({
   idEmprendimiento,
   productos,
+  insumos,
 }: {
   idEmprendimiento: string;
   productos: ProductoLista[];
+  insumos: InsumoOpcion[];
 }) {
   return (
     <div className="p-4 md:p-6">
@@ -77,7 +111,7 @@ export function ProductosView({
             <DataTable
               title="Lista"
               description={`${productos.length} registrados`}
-              columns={columns}
+              columns={columns(insumos)}
               rows={productos}
               getRowKey={(p) => p.idProducto}
               rowsPerPage={6}

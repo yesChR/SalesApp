@@ -13,13 +13,14 @@ const EXTENSIONES: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
+  "application/pdf": "pdf",
 };
 
 export async function guardarImagen(
   file: File,
 ): Promise<{idArchivo: string} | {error: string}> {
   const ext = EXTENSIONES[file.type];
-  if (!ext) return {error: "Solo se permiten imágenes (jpg, png, webp, gif)"};
+  if (!ext) return {error: "Solo se permiten imágenes o PDF (jpg, png, webp, gif, pdf)"};
   if (file.size > MAX_BYTES) return {error: "La imagen no puede pesar más de 5 MB"};
 
   const nombre = `${randomUUID()}.${ext}`;

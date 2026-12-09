@@ -14,7 +14,9 @@ const linkClass = (active: boolean) =>
   }`;
 
 const isCatalogRoute = (path: string) =>
-  path.startsWith("/configuracion") || path === "/residencias";
+  path.startsWith("/configuracion") ||
+  path === "/lugares-venta" ||
+  path === "/insumos";
 
 export function NavList() {
   const pathname = usePathname();

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
+
 import {Fragment, useActionState, useEffect, useMemo, useState} from "react";
 
 import {Button, Input, Label, ListBox, Select, TextField} from "@heroui/react";
 import type {Key} from "@heroui/react";
+import {TriangleExclamation} from "@gravity-ui/icons";
 
 import type {
   ClienteModel,
@@ -214,28 +217,52 @@ export function PedidoForm({
   return (
     <form key={formKey} action={formAction} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div className="grid grid-cols-1 gap-3 sm:col-span-3 sm:grid-cols-2">
-        <Select
-          name="idEvento"
-          placeholder="Seleccionar sesión de venta"
-          isRequired
-          selectedKey={idEvento}
-          onSelectionChange={(key) => setIdEvento(key as string | null)}
-        >
-          <Label>Sesión de venta</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {eventos.map((e) => (
-                <ListBox.Item key={e.idEvento} id={e.idEvento} textValue={e.nombre}>
-                  {e.nombre}
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <div className="flex flex-col gap-1.5">
+          <Select
+            name="idEvento"
+            placeholder="Seleccionar sesión de venta"
+            isRequired
+            selectedKey={idEvento}
+            onSelectionChange={(key) => setIdEvento(key as string | null)}
+          >
+            <Label>Sesión de venta</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {eventos.length === 0 ? (
+                  <ListBox.Item
+                    id="sin-sesiones"
+                    isDisabled
+                    textValue="Sin sesiones"
+                    className="text-xs text-muted"
+                  >
+                    No hay sesiones — creá una primero
+                  </ListBox.Item>
+                ) : (
+                  eventos.map((e) => (
+                    <ListBox.Item key={e.idEvento} id={e.idEvento} textValue={e.nombre}>
+                      {e.nombre}
+                    </ListBox.Item>
+                  ))
+                )}
+              </ListBox>
+            </Select.Popover>
+          </Select>
+          {eventos.length === 0 && (
+            <div className="flex items-start gap-2 rounded-field bg-warning-soft px-2.5 py-1.5 text-xs text-warning-foreground">
+              <TriangleExclamation className="mt-px size-3.5 shrink-0" />
+              <span>
+                Los pedidos necesitan una sesión de venta.{" "}
+                <Link href="/eventos" className="font-semibold underline underline-offset-2">
+                  Creá la primera
+                </Link>
+              </span>
+            </div>
+          )}
+        </div>
 
         <Select name="idCliente" placeholder="Seleccionar cliente" isRequired>
           <Label>Cliente</Label>

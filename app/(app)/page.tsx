@@ -5,11 +5,13 @@ import {connection} from "next/server";
 import {getClientes} from "@/lib/services/clientes";
 import {getEmprendimientoActual} from "@/lib/services/emprendimientos";
 import {getEventos} from "@/lib/services/eventos";
+import {getGastos} from "@/lib/services/gastos";
 import {getPedidos} from "@/lib/services/pedidos";
 import {getProductos} from "@/lib/services/productos";
 
 import {
   InicioView,
+  type CajaDia,
   type ClienteTop,
   type MesDato,
   type RepartoItem,
@@ -22,11 +24,12 @@ async function MiDia() {
   await connection();
   const emprendimiento = await getEmprendimientoActual();
   const idEmprendimiento = emprendimiento.idEmprendimiento;
-  const [pedidos, eventos, clientes, productos] = await Promise.all([
+  const [pedidos, eventos, clientes, productos, gastos] = await Promise.all([
     getPedidos(idEmprendimiento),
     getEventos(idEmprendimiento),
     getClientes(idEmprendimiento),
     getProductos(idEmprendimiento),
+    getGastos(idEmprendimiento),
   ]);
 
   const hoy = new Date();
@@ -39,6 +42,47 @@ async function MiDia() {
     );
   const pagadoDe = (p: (typeof pedidos)[number]) =>
     p.abonos.reduce((acc, a) => acc + Number(a.monto), 0);
+
+  const gastosDelMes = gastos.filter(
+    (g) =>
+      g.fecha.getFullYear() === hoy.getFullYear() && g.fecha.getMonth() === hoy.getMonth(),
+  );
+  const cobradoMes = pedidos
+    .flatMap((p) => p.abonos)
+    .filter(
+      (a) =>
+        a.fecha.getFullYear() === hoy.getFullYear() && a.fecha.getMonth() === hoy.getMonth(),
+    )
+    .reduce((acc, a) => acc + Number(a.monto), 0);
+  const gastosMes = gastosDelMes.reduce((acc, g) => acc + Number(g.monto), 0);
+
+  const esHoy = (d: Date) =>
+    d.getFullYear() === hoy.getFullYear() &&
+    d.getMonth() === hoy.getMonth() &&
+    d.getDate() === hoy.getDate();
+  const abonosDeHoy = pedidos
+    .flatMap((p) =>
+      p.abonos
+        .filter((a) => esHoy(a.fecha))
+        .map((a) => ({monto: Number(a.monto), metodo: p.metodoPago?.nombre ?? ""})),
+    );
+  const esEfectivo = (m: string) => /efectivo/i.test(m);
+  const cobrosEfectivo = abonosDeHoy
+    .filter((a) => esEfectivo(a.metodo))
+    .reduce((acc, a) => acc + a.monto, 0);
+  const cobrosOtros = abonosDeHoy
+    .filter((a) => !esEfectivo(a.metodo))
+    .reduce((acc, a) => acc + a.monto, 0);
+  const gastosHoy = gastos.filter((g) => esHoy(g.fecha));
+  const gastosHoyTotal = gastosHoy.reduce((acc, g) => acc + Number(g.monto), 0);
+  const caja: CajaDia = {
+    cobrosEfectivo,
+    cobrosOtros,
+    cobrosCount: abonosDeHoy.filter((a) => esEfectivo(a.metodo)).length,
+    gastos: gastosHoyTotal,
+    gastosCount: gastosHoy.length,
+    neto: cobrosEfectivo - gastosHoyTotal,
+  };
 
   const stats: Stats = {
     ventasTotales: pedidos.reduce((acc, p) => acc + totalDe(p), 0),
@@ -53,6 +97,9 @@ async function MiDia() {
     sesionesCount: eventos.length,
     clientesCount: clientes.filter((c) => c.estado).length,
     productosCount: productos.filter((p) => p.estado).length,
+    gastosMes,
+    gastosCount: gastosDelMes.length,
+    netoMes: cobradoMes - gastosMes,
   };
 
   const meses: MesDato[] = [];
@@ -192,6 +239,8 @@ async function MiDia() {
       idPedido: p.idPedido,
       entregado: p.entregado,
       clienteNombre: `${p.cliente.nombre} ${p.cliente.apellido ?? ""}`.trim(),
+      clienteCelular: p.cliente.celular,
+      eventoNombre: p.evento?.nombre ?? "",
       residencia: p.cliente.residencia?.nombre ?? null,
       lugarEntrega: p.lugarEntrega,
       saldo: Math.max(totalDe(p) - pagadoDe(p), 0),
@@ -203,6 +252,7 @@ async function MiDia() {
   return (
     <InicioView
       stats={stats}
+      caja={caja}
       porEntregar={reparto.length}
       reparto={reparto}
       meses={meses}

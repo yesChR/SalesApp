@@ -19,12 +19,13 @@ async function PedidosLista() {
       getEventos(emprendimiento.idEmprendimiento),
       getMetodosPago(emprendimiento.idEmprendimiento),
       getTipoVentas(emprendimiento.idEmprendimiento),
-      getResidencias(),
+      getResidencias(emprendimiento.idEmprendimiento),
     ]);
 
   return (
     <PedidosView
       idEmprendimiento={emprendimiento.idEmprendimiento}
+      nombreEmprendimiento={emprendimiento.nombre}
       pedidos={pedidos.map(({detalles, ...p}) => ({
         ...p,
         evento: {

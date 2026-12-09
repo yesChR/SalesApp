@@ -3,6 +3,7 @@
 import {Card} from "@heroui/react";
 
 import type {ResidenciaModel} from "@/lib/generated/prisma/models";
+import {CsvButton} from "@/components/ui/CsvButton";
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
 
@@ -19,7 +20,7 @@ const columns: DataTableColumn<ClienteConResidencia>[] = [
   {id: "sinpe", name: "SINPE", render: (c) => c.sinpe ?? "—"},
   {
     id: "residencia",
-    name: "Residencia",
+    name: "Lugar de venta",
     render: (c) => c.residencia?.nombre ?? "—",
   },
   {
@@ -78,6 +79,20 @@ export function ClientesView({
                   render: (c) => <ClienteAcciones cliente={c} residencias={residencias} />,
                 },
               ]}
+              toolbarExtras={(visibles) => (
+                <CsvButton
+                  filename="clientes.csv"
+                  headers={["Nombre", "Apellido", "Celular", "SINPE", "Lugar de venta", "Estado"]}
+                  rows={visibles.map((c) => [
+                    c.nombre,
+                    c.apellido,
+                    c.celular,
+                    c.sinpe,
+                    c.residencia?.nombre,
+                    c.estado ? "Activo" : "Inactivo",
+                  ])}
+                />
+              )}
               rows={clientes}
               getRowKey={(c) => c.idCliente}
               emptyMessage="No hay clientes. Crea el primero arriba."

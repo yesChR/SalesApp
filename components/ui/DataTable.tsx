@@ -23,7 +23,7 @@ type DataTableProps<T> = {
   searchPlaceholder?: string;
   title?: string;
   description?: string;
-  toolbarExtras?: ReactNode;
+  toolbarExtras?: ReactNode | ((filteredRows: T[]) => ReactNode);
 };
 
 export function DataTable<T>({
@@ -76,7 +76,7 @@ export function DataTable<T>({
           {title && <h2 className="text-base font-semibold">{title}</h2>}
           {description && <p className="text-sm text-muted">{description}</p>}
         </div>
-        {toolbarExtras}
+        {typeof toolbarExtras === "function" ? toolbarExtras(filtered) : toolbarExtras}
         {((searchKeys?.length ?? 0) > 0 || searchText) && (
           <SearchField
             value={query}
@@ -103,7 +103,17 @@ export function DataTable<T>({
                 isRowHeader={column.id === columns[0].id}
                 className={column.align === "center" ? "text-center" : column.align === "right" ? "text-right" : undefined}
               >
-                {column.name}
+                <span
+                  className={`block ${
+                    column.align === "center"
+                      ? "mx-auto"
+                      : column.align === "right"
+                        ? "ml-auto"
+                        : ""
+                  }`}
+                >
+                  {column.name}
+                </span>
               </Table.Column>
             )}
           </Table.Header>
@@ -112,7 +122,15 @@ export function DataTable<T>({
               <Table.Row>
                 <Table.Collection items={columns}>
                   {(column) => (
-                    <Table.Cell>
+                    <Table.Cell
+                      className={
+                        column.align === "center"
+                          ? "text-center"
+                          : column.align === "right"
+                            ? "text-right"
+                            : undefined
+                      }
+                    >
                       {column.render
                         ? column.render(item.row)
                         : String(item.row[column.id as keyof T] ?? "")}

@@ -152,11 +152,11 @@ export function ClienteAcciones({
           </TextField>
           <Select
             name="idResidencia"
-            placeholder="Seleccionar residencia"
+            placeholder="Seleccionar lugar de venta"
             defaultSelectedKey={cliente.idResidencia ?? undefined}
             className="sm:col-span-2"
           >
-            <Label>Residencia</Label>
+            <Label>Lugar de venta</Label>
             <Select.Trigger>
               <Select.Value />
               <Select.Indicator />

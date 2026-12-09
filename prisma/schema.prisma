@@ -19,6 +19,7 @@ model Archivo {
   emprendimientos Emprendimiento[]
   productos Producto[]
   pedidos Pedido[]
+  gastos Gasto[]
 
   @@map("archivo")
 }
@@ -40,6 +41,9 @@ model Emprendimiento {
   clientes Cliente[]
   eventoProductos EventoProducto[]
   pedidos Pedido[]
+  gastos Gasto[]
+  residencias Residencia[]
+  insumos Insumo[]
 
   @@map("emprendimiento")
 }
@@ -134,7 +138,9 @@ model Residencia {
   idResidencia String @id @default(uuid()) @map("id_residencia") @db.Uuid
   nombre String
   estado Boolean @default(true)
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
 
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
   clientes Cliente[]
 
   @@map("residencia")
@@ -154,6 +160,7 @@ model SesionVenta {
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
   eventoProductos EventoProducto[]
   pedidos Pedido[]
+  gastos Gasto[]
 
   @@map("sesion_venta")
 }
@@ -169,6 +176,7 @@ model Producto {
   archivo Archivo? @relation(fields: [idArchivo], references: [idArchivo])
   emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
   eventoProductos EventoProducto[]
+  productoInsumos ProductoInsumo[]
 
   @@map("producto")
 }
@@ -244,6 +252,50 @@ model PedidoDetalle {
   eventoProducto EventoProducto @relation(fields: [idEvento, idProducto], references: [idEvento, idProducto])
 
   @@map("pedido_detalle")
+}
+
+model Gasto {
+  idGasto    String   @id @default(uuid()) @map("id_gasto") @db.Uuid
+  monto      Decimal  @db.Decimal
+  categoria  String
+  descripcion String?
+  fecha      DateTime @default(now()) @db.Date
+  creadoEn   DateTime @default(now()) @map("creado_en")
+  idArchivo  String?  @map("id_archivo") @db.Uuid
+  idEvento   String?  @map("id_evento") @db.Uuid
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  archivo    Archivo? @relation(fields: [idArchivo], references: [idArchivo])
+  evento     SesionVenta? @relation(fields: [idEvento], references: [idEvento])
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+
+  @@map("gasto")
+}
+
+model Insumo {
+  idInsumo String @id @default(uuid()) @map("id_insumo") @db.Uuid
+  nombre String
+  unidad String
+  costoUnitario Decimal @map("costo_unitario") @db.Decimal
+  estado Boolean @default(true)
+  idEmprendimiento String @map("id_emprendimiento") @db.Uuid
+
+  emprendimiento Emprendimiento @relation(fields: [idEmprendimiento], references: [idEmprendimiento])
+  productoInsumos ProductoInsumo[]
+
+  @@map("insumo")
+}
+
+model ProductoInsumo {
+  idProducto String @map("id_producto") @db.Uuid
+  idInsumo String @map("id_insumo") @db.Uuid
+  cantidad Decimal @db.Decimal
+
+  producto Producto @relation(fields: [idProducto], references: [idProducto], onDelete: Cascade)
+  insumo Insumo @relation(fields: [idInsumo], references: [idInsumo], onDelete: Cascade)
+
+  @@id([idProducto, idInsumo])
+  @@map("producto_insumo")
 }
 
 model Abono {

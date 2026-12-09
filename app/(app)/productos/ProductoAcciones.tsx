@@ -12,7 +12,13 @@ import {
   TextField,
   useOverlayState,
 } from "@heroui/react";
-import {EllipsisVertical, Pencil, Power, TrashBin} from "@gravity-ui/icons";
+import {
+  Calculator,
+  EllipsisVertical,
+  Pencil,
+  Power,
+  TrashBin,
+} from "@gravity-ui/icons";
 
 import {FormModal} from "@/components/ui/FormModal";
 import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
@@ -23,13 +29,39 @@ import {
   eliminarProducto,
 } from "@/lib/services/productos";
 
+import {CosteoModal} from "./CosteoModal";
+
+export type RecetaItem = {
+  idInsumo: string;
+  nombre: string;
+  unidad: string;
+  costoUnitario: number;
+  cantidad: number;
+};
+
+export type InsumoOpcion = {
+  idInsumo: string;
+  nombre: string;
+  unidad: string;
+  costoUnitario: number;
+};
+
 export type ProductoLista = Omit<ProductoModel, "precio"> & {
   precio: number;
   archivo: ArchivoModel | null;
+  receta: RecetaItem[];
+  costo: number | null;
 };
 
-export function ProductoAcciones({producto}: {producto: ProductoLista}) {
+export function ProductoAcciones({
+  producto,
+  insumos,
+}: {
+  producto: ProductoLista;
+  insumos: InsumoOpcion[];
+}) {
   const editModal = useOverlayState();
+  const costeoModal = useOverlayState();
   const [state, formAction] = useActionState(
     actualizarProducto.bind(null, producto.idProducto),
     undefined,
@@ -41,6 +73,7 @@ export function ProductoAcciones({producto}: {producto: ProductoLista}) {
 
   const onMenuAction = (key: React.Key) => {
     if (key === "editar") editModal.open();
+    if (key === "costeo") costeoModal.open();
     if (key === "estado") cambiarEstadoProducto(producto.idProducto, !producto.estado);
     if (key === "eliminar") eliminarProducto(producto.idProducto);
   };
@@ -48,6 +81,15 @@ export function ProductoAcciones({producto}: {producto: ProductoLista}) {
   return (
     <div className="flex justify-center gap-1">
       <div className="hidden md:flex gap-1">
+        <Button
+          variant="tertiary"
+          isIconOnly
+          size="sm"
+          aria-label="Costeo"
+          onPress={() => costeoModal.open()}
+        >
+          <Calculator className="size-4" />
+        </Button>
         <Button
           variant="tertiary"
           isIconOnly
@@ -84,6 +126,15 @@ export function ProductoAcciones({producto}: {producto: ProductoLista}) {
           </Button>
           <Dropdown.Popover>
             <Dropdown.Menu onAction={onMenuAction}>
+              <Dropdown.Item id="costeo" textValue="Costeo">
+                <div className="flex h-8 items-start justify-center pt-px">
+                  <Calculator className="size-4 shrink-0 text-muted" />
+                </div>
+                <div className="flex flex-col">
+                  <Label>Costeo</Label>
+                  <Description>Receta de insumos y margen</Description>
+                </div>
+              </Dropdown.Item>
               <Dropdown.Item id="editar" textValue="Editar">
                 <div className="flex h-8 items-start justify-center pt-px">
                   <Pencil className="size-4 shrink-0 text-muted" />
@@ -158,6 +209,13 @@ export function ProductoAcciones({producto}: {producto: ProductoLista}) {
           {state?.error && <p className="text-xs text-danger">{state.error}</p>}
         </form>
       </FormModal>
+
+      <CosteoModal
+        producto={producto}
+        insumos={insumos}
+        isOpen={costeoModal.isOpen}
+        onOpenChange={costeoModal.setOpen}
+      />
     </div>
   );
 }

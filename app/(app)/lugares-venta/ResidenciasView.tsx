@@ -32,20 +32,26 @@ const columns: DataTableColumn<ResidenciaModel>[] = [
   },
 ];
 
-export function ResidenciasView({residencias}: {residencias: ResidenciaModel[]}) {
+export function ResidenciasView({
+  idEmprendimiento,
+  residencias,
+}: {
+  idEmprendimiento: string;
+  residencias: ResidenciaModel[];
+}) {
   return (
     <div className="p-4 md:p-6">
       <div className="mb-4">
-        <PageBreadcrumbs items={[{label: "Inicio", href: "/"}, {label: "Residencias"}]} />
+        <PageBreadcrumbs items={[{label: "Inicio", href: "/"}, {label: "Lugares de venta"}]} />
       </div>
 
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <Card>
           <Card.Header>
-            <Card.Title className="text-base font-semibold">Crear residencia</Card.Title>
+            <Card.Title className="text-base font-semibold">Crear lugar de venta</Card.Title>
           </Card.Header>
           <Card.Content>
-            <ResidenciaForm />
+            <ResidenciaForm idEmprendimiento={idEmprendimiento} />
           </Card.Content>
         </Card>
 
@@ -53,13 +59,13 @@ export function ResidenciasView({residencias}: {residencias: ResidenciaModel[]})
           <Card.Content>
             <DataTable
               title="Lista"
-              description={`${residencias.length} registradas`}
+              description={`${residencias.length} registrados`}
               columns={columns}
               rows={residencias}
               getRowKey={(r) => r.idResidencia}
-              emptyMessage="No hay residencias. Crea la primera arriba."
+              emptyMessage="No hay lugares de venta. Crea el primero arriba."
               searchKeys={["nombre"]}
-              searchPlaceholder="Buscar residencia…"
+              searchPlaceholder="Buscar lugar de venta…"
             />
           </Card.Content>
         </Card>

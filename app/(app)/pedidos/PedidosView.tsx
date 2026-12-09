@@ -11,17 +11,42 @@ import type {
   ResidenciaModel,
   TipoVentaModel,
 } from "@/lib/generated/prisma/models";
+import {CsvButton} from "@/components/ui/CsvButton";
 import {DataTable, type DataTableColumn} from "@/components/ui/DataTable";
 import {PageBreadcrumbs} from "@/components/ui/PageBreadcrumbs";
+import {WhatsAppIcon} from "@/components/ui/WhatsAppIcon";
 
 import {marcarEntregado} from "@/lib/services/pedidos";
+import {waLink} from "@/lib/whatsapp";
 
 import {PedidoAcciones} from "./PedidoAcciones";
 import {PedidoForm} from "./PedidoForm";
 import {totalPedido, type EventoConProductos, type PedidoLista} from "./types";
 import {fmtCRC} from "../eventos/ProductosSelector";
 
-const columns: DataTableColumn<PedidoLista>[] = [
+export function mensajeRecordatorio(p: PedidoLista, saldo: number, negocio: string) {
+  const resumen = p.detalles
+    .map((d) => `${d.producto.nombre} ×${d.cantidad}`)
+    .join(", ");
+  return `Hola ${p.cliente.nombre}, te recuerdo tu saldo de ${fmtCRC(saldo)} por tu pedido de la ${p.evento.nombre}: ${resumen}. ¡Gracias! — ${negocio}`;
+}
+
+export function WaRecordatorioButton({href}: {href: string}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Recordar por WhatsApp"
+      title="Recordar por WhatsApp"
+      className="grid size-6 shrink-0 place-items-center rounded-full bg-[#25D366]/15 text-[#128C4B] transition-colors hover:bg-[#25D366]/30"
+    >
+      <WhatsAppIcon className="size-3.5" />
+    </a>
+  );
+}
+
+const columns = (negocio: string): DataTableColumn<PedidoLista>[] => [
   {
     id: "entregado",
     name: "✓",
@@ -74,13 +99,20 @@ const columns: DataTableColumn<PedidoLista>[] = [
       const total = totalPedido(p);
       const pagado = p.abonos.reduce((acc, a) => acc + a.monto, 0);
       const saldo = total - pagado;
-      return saldo <= 0 ? (
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">
-          Pagado
-        </span>
-      ) : (
-        <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
-          Debe {fmtCRC(saldo)}
+      if (saldo <= 0) {
+        return (
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">
+            Pagado
+          </span>
+        );
+      }
+      const href = waLink(p.cliente.celular, mensajeRecordatorio(p, saldo, negocio));
+      return (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
+            Debe {fmtCRC(saldo)}
+          </span>
+          {href && <WaRecordatorioButton href={href} />}
         </span>
       );
     },
@@ -192,6 +224,7 @@ function FiltroSelect({
 
 export function PedidosView({
   idEmprendimiento,
+  nombreEmprendimiento,
   pedidos,
   clientes,
   eventos,
@@ -200,6 +233,7 @@ export function PedidosView({
   residencias,
 }: {
   idEmprendimiento: string;
+  nombreEmprendimiento: string;
   pedidos: PedidoLista[];
   clientes: ClienteModel[];
   eventos: EventoConProductos[];
@@ -259,7 +293,7 @@ export function PedidosView({
                   : `${pedidos.length} registrados`
               }
               columns={[
-                ...columns,
+                ...columns(nombreEmprendimiento),
                 {
                   id: "acciones",
                   name: "Acciones",
@@ -270,13 +304,14 @@ export function PedidosView({
                       clientes={clientes}
                       eventos={eventos}
                       pedidos={pedidos}
-                              metodosPago={metodosPago}
+                      metodosPago={metodosPago}
                       tiposVenta={tiposVenta}
+                      negocio={nombreEmprendimiento}
                     />
                   ),
                 },
               ]}
-              toolbarExtras={
+              toolbarExtras={(visibles) => (
                 <div className="flex items-center gap-1.5">
                   <div className="w-28 sm:w-36">
                     <FiltroSelect
@@ -333,8 +368,42 @@ export function PedidosView({
                       <FunnelXmark className="size-4" />
                     </Button>
                   )}
+                  <CsvButton
+                    filename="pedidos.csv"
+                    headers={[
+                      "Sesión",
+                      "Cliente",
+                      "Entrega",
+                      "Productos",
+                      "Total",
+                      "Abonado",
+                      "Saldo",
+                      "Estado",
+                      "Método de pago",
+                      "Entregado",
+                    ]}
+                    rows={visibles.map((p) => {
+                      const total = totalPedido(p);
+                      const pagado = p.abonos.reduce((a, x) => a + x.monto, 0);
+                      const saldo = total - pagado;
+                      return [
+                        p.evento.nombre,
+                        `${p.cliente.nombre} ${p.cliente.apellido ?? ""}`.trim(),
+                        p.lugarEntrega ?? p.cliente.residencia?.nombre ?? "",
+                        p.detalles
+                          .map((d) => `${d.producto.nombre} x${d.cantidad}`)
+                          .join(", "),
+                        total,
+                        pagado,
+                        Math.max(saldo, 0),
+                        saldo <= 0 ? "Cancelado" : pagado > 0 ? "Abonando" : "Debiendo",
+                        p.metodoPago?.nombre ?? "",
+                        p.entregado ? "Sí" : "No",
+                      ];
+                    })}
+                  />
                 </div>
-              }
+              )}
               rows={pedidosFiltrados}
               getRowKey={(p) => p.idPedido}
               emptyMessage="No hay pedidos. Crea el primero arriba."

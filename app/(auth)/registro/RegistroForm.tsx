@@ -36,7 +36,7 @@ export function RegistroForm() {
         <PasswordField
           name="password"
           label="Contraseña"
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Mínimo 8 caracteres, letras y números"
           autoComplete="new-password"
         />
         {state?.error && <p className="text-sm text-danger">{state.error}</p>}

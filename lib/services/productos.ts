@@ -26,7 +26,7 @@ function leerPrecio(formData: FormData): string | null {
 export async function getProductos(idEmprendimiento: string) {
   return prisma.producto.findMany({
     where: { idEmprendimiento },
-    include: { archivo: true },
+    include: { archivo: true, productoInsumos: { include: { insumo: true } } },
     orderBy: { nombre: "asc" },
   });
 }

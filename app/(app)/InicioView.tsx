@@ -16,13 +16,17 @@ import {
   Wallet,
 } from "@gravity-ui/icons";
 
-import {EntregadoCheck} from "./pedidos/PedidosView";
+import {waLink} from "@/lib/whatsapp";
+
+import {EntregadoCheck, WaRecordatorioButton} from "./pedidos/PedidosView";
 import {fmtCRC} from "./eventos/ProductosSelector";
 
 export type RepartoItem = {
   idPedido: string;
   entregado: boolean;
   clienteNombre: string;
+  clienteCelular: string | null;
+  eventoNombre: string;
   residencia: string | null;
   lugarEntrega: string | null;
   saldo: number;
@@ -44,6 +48,18 @@ export type Stats = {
   sesionesCount: number;
   clientesCount: number;
   productosCount: number;
+  gastosMes: number;
+  gastosCount: number;
+  netoMes: number;
+};
+
+export type CajaDia = {
+  cobrosEfectivo: number;
+  cobrosOtros: number;
+  cobrosCount: number;
+  gastos: number;
+  gastosCount: number;
+  neto: number;
 };
 
 const PALETA = [
@@ -599,6 +615,7 @@ function saludoPorHora(): string {
 
 export function InicioView({
   stats,
+  caja,
   porEntregar,
   reparto,
   meses,
@@ -613,6 +630,7 @@ export function InicioView({
   nombreEmprendimiento,
 }: {
   stats: Stats;
+  caja: CajaDia;
   porEntregar: number;
   reparto: RepartoItem[];
   meses: MesDato[];
@@ -713,11 +731,53 @@ export function InicioView({
         <StatCard
           icon={Box}
           color="#8b5cf6"
-          titulo="Productos"
-          valor={String(stats.productosCount)}
-          detalle="En el catálogo"
+          titulo="Gastos del mes"
+          valor={fmtCRC(stats.gastosMes)}
+          detalle={`${stats.gastosCount} registros · neto ${fmtCRC(stats.netoMes)}`}
         />
       </div>
+
+      {/* CIERRE DE CAJA */}
+      <Card>
+        <Card.Content className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
+          <div className="flex items-center gap-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-field bg-accent-soft text-accent">
+              <Wallet className="size-5" />
+            </span>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                Cierre de caja · hoy
+              </p>
+              <p className={`text-2xl font-bold ${caja.neto >= 0 ? "text-accent" : "text-danger"}`}>
+                {fmtCRC(caja.neto)}
+              </p>
+              <p className="text-[11px] text-muted">efectivo que deberías tener en caja</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-0.5 text-xs">
+            <p className="flex justify-between gap-6">
+              <span className="text-muted">Cobros en efectivo</span>
+              <span className="font-medium">
+                {fmtCRC(caja.cobrosEfectivo)}
+                <span className="ml-1 text-muted">
+                  ({caja.cobrosCount} cobro{caja.cobrosCount !== 1 ? "s" : ""})
+                </span>
+              </span>
+            </p>
+            <p className="flex justify-between gap-6">
+              <span className="text-muted">Otros medios (SINPE…)</span>
+              <span className="font-medium">{fmtCRC(caja.cobrosOtros)}</span>
+            </p>
+            <p className="flex justify-between gap-6">
+              <span className="text-muted">Gastos del día</span>
+              <span className="font-medium text-danger">
+                −{fmtCRC(caja.gastos)}
+                <span className="ml-1 text-muted">({caja.gastosCount})</span>
+              </span>
+            </p>
+          </div>
+        </Card.Content>
+      </Card>
 
       {/* GRÁFICOS */}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -978,8 +1038,17 @@ export function InicioView({
                   )}
                 </div>
                 {p.saldo > 0 ? (
-                  <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
-                    Debe {fmtCRC(p.saldo)}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">
+                      Debe {fmtCRC(p.saldo)}
+                    </span>
+                    {(() => {
+                      const href = waLink(
+                        p.clienteCelular,
+                        `Hola ${p.clienteNombre}, te recuerdo tu saldo de ${fmtCRC(p.saldo)} por tu pedido de la ${p.eventoNombre}: ${p.resumen}. ¡Gracias! — ${nombreEmprendimiento}`,
+                      );
+                      return href ? <WaRecordatorioButton href={href} /> : null;
+                    })()}
                   </span>
                 ) : (
                   <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">

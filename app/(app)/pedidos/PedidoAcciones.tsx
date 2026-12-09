@@ -13,7 +13,7 @@ import {
   TextField,
   useOverlayState,
 } from "@heroui/react";
-import {ArrowDownToLine, EllipsisVertical, Pencil, Receipt, Wallet} from "@gravity-ui/icons";
+import {ArrowDownToLine, EllipsisVertical, Pencil, Picture, Printer, Wallet} from "@gravity-ui/icons";
 
 import {FormModal} from "@/components/ui/FormModal";
 import {ImagenLightbox} from "@/components/ui/ImagenLightbox";
@@ -25,6 +25,7 @@ import type {
 import {actualizarPedido, guardarComprobante} from "@/lib/services/pedidos";
 
 import {AbonosModal} from "./AbonosModal";
+import {ComprobanteModal} from "./ComprobanteModal";
 import {ProductosSelectorPedido, seleccionDeDetalles, stockDisponible} from "./PedidoForm";
 import type {ProductosSeleccion} from "../eventos/ProductosSelector";
 import type {EventoConProductos, PedidoLista} from "./types";
@@ -83,6 +84,7 @@ export function PedidoAcciones({
   pedidos,
   metodosPago,
   tiposVenta,
+  negocio,
 }: {
   pedido: PedidoLista;
   clientes: ClienteModel[];
@@ -90,9 +92,11 @@ export function PedidoAcciones({
   pedidos: PedidoLista[];
   metodosPago: MetodoPagoModel[];
   tiposVenta: TipoVentaModel[];
+  negocio: string;
 }) {
   const editModal = useOverlayState();
   const comprobanteModal = useOverlayState();
+  const reciboModal = useOverlayState();
   const abonosModal = useOverlayState();
   const [state, formAction] = useActionState(
     actualizarPedido.bind(null, pedido.idPedido),
@@ -119,7 +123,8 @@ export function PedidoAcciones({
   const onMenuAction = (key: React.Key) => {
     if (key === "editar") editModal.open();
     if (key === "abonos") abonosModal.open();
-    if (key === "comprobante") comprobanteModal.open();
+    if (key === "recibo") reciboModal.open();
+    if (key === "foto-pago") comprobanteModal.open();
   };
 
   const evento = eventos.find((e) => e.idEvento === idEvento);
@@ -175,9 +180,18 @@ export function PedidoAcciones({
           isIconOnly
           size="sm"
           aria-label="Comprobante"
+          onPress={() => reciboModal.open()}
+        >
+          <Printer className="size-4" />
+        </Button>
+        <Button
+          variant="tertiary"
+          isIconOnly
+          size="sm"
+          aria-label="Foto de pago"
           onPress={() => comprobanteModal.open()}
         >
-          <Receipt
+          <Picture
             className={pedido.archivo?.ruta ? "size-4 text-accent" : "size-4"}
           />
         </Button>
@@ -208,13 +222,22 @@ export function PedidoAcciones({
                   <Description>Registrar pagos parciales</Description>
                 </div>
               </Dropdown.Item>
-              <Dropdown.Item id="comprobante" textValue="Comprobante">
+              <Dropdown.Item id="recibo" textValue="Comprobante">
                 <div className="flex h-8 items-start justify-center pt-px">
-                  <Receipt className="size-4 shrink-0 text-muted" />
+                  <Printer className="size-4 shrink-0 text-muted" />
                 </div>
                 <div className="flex flex-col">
                   <Label>Comprobante</Label>
-                  <Description>Adjuntar foto del pago</Description>
+                  <Description>Imprimir o enviar por WhatsApp</Description>
+                </div>
+              </Dropdown.Item>
+              <Dropdown.Item id="foto-pago" textValue="Foto de pago">
+                <div className="flex h-8 items-start justify-center pt-px">
+                  <Picture className="size-4 shrink-0 text-muted" />
+                </div>
+                <div className="flex flex-col">
+                  <Label>Foto de pago</Label>
+                  <Description>Adjuntar comprobante del cliente</Description>
                 </div>
               </Dropdown.Item>
 
@@ -330,7 +353,7 @@ export function PedidoAcciones({
       </FormModal>
 
       <FormModal
-        title={`Comprobante — ${nombreCliente}`}
+        title={`Foto de pago — ${nombreCliente}`}
         isOpen={comprobanteModal.isOpen}
         onOpenChange={comprobanteModal.setOpen}
       >
@@ -380,6 +403,13 @@ export function PedidoAcciones({
         pedido={pedido}
         isOpen={abonosModal.isOpen}
         onOpenChange={abonosModal.setOpen}
+      />
+
+      <ComprobanteModal
+        pedido={pedido}
+        negocio={negocio}
+        isOpen={reciboModal.isOpen}
+        onOpenChange={reciboModal.setOpen}
       />
     </div>
   );

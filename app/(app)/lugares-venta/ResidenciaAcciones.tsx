@@ -115,7 +115,7 @@ export function ResidenciaAcciones({residencia}: {residencia: ResidenciaModel}) 
       </div>
 
       <FormModal
-        title="Editar residencia"
+        title="Editar lugar de venta"
         isOpen={editModal.isOpen}
         onOpenChange={editModal.setOpen}
       >

@@ -37,8 +37,8 @@ export function ClienteForm({
         <Label>SINPE Móvil</Label>
         <Input placeholder="8888-8888" />
       </TextField>
-      <Select name="idResidencia" placeholder="Seleccionar residencia">
-        <Label>Residencia</Label>
+      <Select name="idResidencia" placeholder="Seleccionar lugar de venta">
+        <Label>Lugar de venta</Label>
         <Select.Trigger>
           <Select.Value />
           <Select.Indicator />

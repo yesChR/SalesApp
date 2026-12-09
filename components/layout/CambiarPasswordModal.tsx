@@ -34,7 +34,7 @@ export function CambiarPasswordModal({
         <PasswordField
           name="password"
           label="Nueva contraseña"
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Mínimo 8 caracteres, letras y números"
           autoComplete="new-password"
         />
         <PasswordField
