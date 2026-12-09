@@ -1,5 +1,7 @@
 "use client";
 
+import {useState} from "react";
+
 import {Button} from "@heroui/react";
 import {Printer} from "@gravity-ui/icons";
 
@@ -41,24 +43,103 @@ function datosComprobante(p: PedidoLista, negocio: string) {
   };
 }
 
-function textoWhatsApp(c: ReturnType<typeof datosComprobante>) {
-  const lineas = c.lineas.map((l) => `• ${l.texto} — ${fmtCRC(l.monto)}`).join("\n");
+type LineaOp = {
+  kind: "center" | "row" | "dash" | "gap";
+  a?: string;
+  b?: string;
+  bold?: boolean;
+};
+
+function opsDeComprobante(c: ReturnType<typeof datosComprobante>): LineaOp[] {
   return [
-    `🧾 *${c.negocio}*`,
-    `Pedido #${c.numero} — ${c.sesion}`,
-    `Cliente: ${c.cliente}`,
-    c.entrega ? `Entrega: ${c.entrega}` : null,
-    "",
-    lineas,
-    "",
-    `*Total: ${fmtCRC(c.total)}*`,
-    `Pagado: ${fmtCRC(c.pagado)}`,
-    c.saldo > 0 ? `Saldo: ${fmtCRC(c.saldo)}` : "Pagado completo",
-    "",
-    "¡Gracias por su compra!",
-  ]
-    .filter((l) => l !== null)
-    .join("\n");
+    {kind: "center", a: c.negocio, bold: true},
+    {kind: "center", a: "Comprobante de pedido"},
+    {kind: "gap"},
+    {kind: "row", a: "Pedido", b: `#${c.numero}`},
+    {kind: "row", a: "Fecha", b: c.fecha},
+    {kind: "row", a: "Sesión", b: c.sesion},
+    {kind: "row", a: "Cliente", b: c.cliente},
+    ...(c.entrega ? [{kind: "row" as const, a: "Entrega", b: c.entrega}] : []),
+    {kind: "dash"},
+    ...c.lineas.map(
+      (l): LineaOp => ({kind: "row", a: l.texto, b: fmtCRC(l.monto)}),
+    ),
+    {kind: "dash"},
+    {kind: "row", a: "TOTAL", b: fmtCRC(c.total), bold: true},
+    {kind: "row", a: "Pagado", b: fmtCRC(c.pagado)},
+    ...(c.saldo > 0
+      ? [{kind: "row" as const, a: "SALDO", b: fmtCRC(c.saldo), bold: true}]
+      : []),
+    ...(c.metodo ? [{kind: "row" as const, a: "Método", b: c.metodo}] : []),
+    {kind: "gap"},
+    {kind: "center", a: "¡Gracias por su compra!"},
+  ];
+}
+
+function comprobantePng(c: ReturnType<typeof datosComprobante>): Promise<Blob> {
+  const W = 420;
+  const pad = 24;
+  const lh = 20;
+  const gapH = 14;
+  const dashH = 16;
+  const ops = opsDeComprobante(c);
+  const H =
+    pad * 2 +
+    ops.reduce(
+      (h, o) => h + (o.kind === "gap" ? gapH : o.kind === "dash" ? dashH : lh),
+      0,
+    ) +
+    6;
+
+  const canvas = document.createElement("canvas");
+  const escala = 2;
+  canvas.width = W * escala;
+  canvas.height = H * escala;
+  const ctx = canvas.getContext("2d")!;
+  ctx.scale(escala, escala);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#111111";
+  ctx.textBaseline = "top";
+
+  let y = pad;
+  for (const op of ops) {
+    if (op.kind === "gap") {
+      y += gapH;
+      continue;
+    }
+    if (op.kind === "dash") {
+      ctx.strokeStyle = "#111111";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad, y + dashH / 2);
+      ctx.lineTo(W - pad, y + dashH / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      y += dashH;
+      continue;
+    }
+    ctx.font = `${op.bold ? "bold " : ""}${op.bold && op.kind === "center" ? 16 : 13}px "Courier New", monospace`;
+    if (op.kind === "center") {
+      ctx.textAlign = "center";
+      ctx.fillText(op.a ?? "", W / 2, y);
+    } else {
+      ctx.textAlign = "left";
+      let texto = op.a ?? "";
+      const maxIzq = W - pad * 2 - 110;
+      while (ctx.measureText(texto).width > maxIzq && texto.length > 4) {
+        texto = `${texto.slice(0, -2)}…`;
+      }
+      ctx.fillText(texto, pad, y);
+      ctx.textAlign = "right";
+      ctx.fillText(op.b ?? "", W - pad, y);
+    }
+    y += lh;
+  }
+
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("sin blob"))), "image/png"),
+  );
 }
 
 function htmlImpresion(c: ReturnType<typeof datosComprobante>) {
@@ -103,13 +184,58 @@ export function ComprobanteModal({
   onOpenChange: (open: boolean) => void;
 }) {
   const c = datosComprobante(pedido, negocio);
-  const hrefWa = waLink(pedido.cliente.celular, textoWhatsApp(c));
+  const [waEstado, setWaEstado] = useState<
+    "copiado" | "descargado" | "error" | null
+  >(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
   const imprimir = () => {
     const w = window.open("", "_blank", "width=360,height=560");
     if (!w) return;
     w.document.write(htmlImpresion(c));
     w.document.close();
+  };
+
+  const enviarImagen = async () => {
+    setEnviando(true);
+    setWaEstado(null);
+    try {
+      const blob = await comprobantePng(c);
+      const file = new File([blob], `comprobante-${c.numero}.png`, {
+        type: "image/png",
+      });
+      if (navigator.canShare?.({files: [file]})) {
+        await navigator.share({files: [file], title: `Comprobante ${c.numero}`});
+      } else {
+        setPreviewUrl(URL.createObjectURL(blob));
+        let copiado = false;
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({"image/png": blob}),
+          ]);
+          copiado = true;
+        } catch {
+          copiado = false;
+        }
+        setWaEstado(copiado ? "copiado" : "descargado");
+        const link = waLink(pedido.cliente.celular, "");
+        if (link) window.open(link, "_blank", "noopener");
+      }
+    } catch {
+      setWaEstado("error");
+    }
+    setEnviando(false);
+  };
+
+  const descargarPng = async () => {
+    const blob = await comprobantePng(c);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `comprobante-${c.numero}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -170,16 +296,55 @@ export function ComprobanteModal({
           >
             <Printer className="size-4" /> Imprimir
           </Button>
-          {hrefWa && (
-            <Button
-              variant="secondary"
-              className="flex-1 rounded-field"
-              onPress={() => window.open(hrefWa, "_blank", "noopener")}
-            >
-              <WhatsAppIcon className="size-4 text-[#128C4B]" /> WhatsApp
-            </Button>
-          )}
+          <Button
+            variant="secondary"
+            className="flex-1 rounded-field"
+            onPress={enviarImagen}
+            isPending={enviando}
+          >
+            <WhatsAppIcon className="size-4 text-[#128C4B]" /> Enviar imagen
+          </Button>
         </div>
+        {previewUrl && (
+          <div className="flex flex-col gap-2 rounded-xl border border-separator p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt={`Comprobante ${c.numero}`}
+              className="mx-auto w-full max-w-56 rounded-lg shadow-sm"
+            />
+            {waEstado === "copiado" && (
+              <p className="text-center text-xs text-muted">
+                Imagen copiada — pegala en el chat que se abrió (Ctrl+V).{" "}
+                <button
+                  type="button"
+                  onClick={descargarPng}
+                  className="font-medium text-accent underline underline-offset-2"
+                >
+                  o descargala
+                </button>
+              </p>
+            )}
+            {waEstado === "descargado" && (
+              <p className="text-center text-xs text-muted">
+                Tu navegador no permite copiar imágenes.{" "}
+                <button
+                  type="button"
+                  onClick={descargarPng}
+                  className="font-medium text-accent underline underline-offset-2"
+                >
+                  Descargá el PNG
+                </button>{" "}
+                y adjuntalo en el chat.
+              </p>
+            )}
+          </div>
+        )}
+        {waEstado === "error" && (
+          <p className="text-xs text-danger">
+            No se pudo generar la imagen. Probá con Imprimir.
+          </p>
+        )}
       </div>
     </FormModal>
   );
